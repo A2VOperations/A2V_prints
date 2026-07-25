@@ -437,7 +437,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
           {/* Left Column: Image Gallery Carousel */}
           <div className="lg:col-span-6 w-full flex flex-col select-none">
             {/* Main Display Box */}
-            <div className="relative aspect-4/3 w-full rounded-2xl sm:rounded-3xl bg-[#f8f9fa] border border-slate-200/80 flex items-center justify-center overflow-hidden shadow-sm group">
+            <div className="relative aspect-video w-full rounded-2xl sm:rounded-3xl bg-[#f8f9fa] border border-slate-200/80 flex items-center justify-center overflow-hidden shadow-sm group">
               {/* Optional Badge */}
               {product.badge && (
                 <span className="absolute top-4 left-4 z-20 px-3 py-1 rounded-lg bg-[linear-gradient(90deg,#F06800_0%,hsla(328,100%,51%,1)_100%)] text-white text-xs font-extrabold tracking-wider uppercase shadow-xs">
