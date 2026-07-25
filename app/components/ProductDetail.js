@@ -405,7 +405,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
           formattedPrice: `₹${calculatedTotalPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
         }))
       }
-    } catch (e) {}
+    } catch (e) { }
     router.push(`/template/${categoryKey || 'visiting-cards'}`)
   }
 
@@ -476,7 +476,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
                 key={currentImage}
                 src={currentImage}
                 alt={`${product.title} - View ${activeImageIndex + 1}`}
-                className="w-full h-full object-cover sm:object-contain mix-blend-darken transform transition-all duration-300 drop-shadow-md relative z-10 animate-in fade-in zoom-in-95"
+                className="w-full h-full object-cover sm:object-cover mix-blend-darken transform transition-all duration-300 drop-shadow-md relative z-10 animate-in fade-in zoom-in-95"
                 loading="lazy"
               />
 
@@ -861,11 +861,10 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
                                       key={cIdx}
                                       type="button"
                                       onClick={() => setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: c.label }))}
-                                      className={`p-3 rounded-xl text-center cursor-pointer transition-all duration-200 flex items-center justify-between px-4 border-2 select-none ${
-                                        isSelected
-                                          ? 'bg-[#fff3ec] border-[#F06800] text-[#c84b00] shadow-xs font-bold'
-                                          : 'bg-slate-50/50 hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
-                                      }`}
+                                      className={`p-3 rounded-xl text-center cursor-pointer transition-all duration-200 flex items-center justify-between px-4 border-2 select-none ${isSelected
+                                        ? 'bg-[#fff3ec] border-[#F06800] text-[#c84b00] shadow-xs font-bold'
+                                        : 'bg-slate-50/50 hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
+                                        }`}
                                     >
                                       <span className="text-sm">{c.label}</span>
                                       {mod > 0 ? (

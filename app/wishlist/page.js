@@ -63,7 +63,7 @@ export default function WishlistPage() {
 
   if (loadingAuth) {
     return (
-      <div className="min-h-[70vh] bg-gradient-to-b from-purple-50/50 via-white to-gray-50 flex items-center justify-center p-6">
+      <div className="min-h-[70vh] bg-linear-to-b from-purple-50/50 via-white to-gray-50 flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-semibold text-gray-500 animate-pulse">Loading your Wishlist...</p>
@@ -75,12 +75,12 @@ export default function WishlistPage() {
   // Logged-out state
   if (!user) {
     return (
-      <div className="min-h-[80vh] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-100/60 via-white to-gray-50 flex items-center justify-center p-4 sm:p-6">
+      <div className="min-h-[80vh] bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-purple-100/60 via-white to-gray-50 flex items-center justify-center p-4 sm:p-6">
         <div className="max-w-md w-full bg-white/90 backdrop-blur-xl rounded-3xl border border-purple-100 shadow-2xl p-8 sm:p-10 text-center relative overflow-hidden animate-in fade-in zoom-in-95 duration-300">
           <div className="absolute -top-16 -right-16 w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute -bottom-16 -left-16 w-40 h-40 bg-pink-500/10 rounded-full blur-2xl pointer-events-none" />
 
-          <div className="w-20 h-20 bg-gradient-to-tr from-[#f54278] to-[#9842dc] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-purple-500/25">
+          <div className="w-20 h-20 bg-linear-to-tr from-[#f54278] to-[#9842dc] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-purple-500/25">
             <svg className="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
@@ -96,7 +96,7 @@ export default function WishlistPage() {
           <div className="mt-8 space-y-3">
             <Link
               href="/login"
-              className="block w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#F06800] via-[#f54278] to-[#9842dc] text-white font-bold text-sm shadow-md shadow-purple-500/20 hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] transition-all"
+              className="block w-full py-3.5 px-6 rounded-2xl bg-linear-to-r from-[#F06800] via-[#f54278] to-[#9842dc] text-white font-bold text-sm shadow-md shadow-purple-500/20 hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] transition-all"
             >
               Log In to My Account
             </Link>
@@ -123,8 +123,8 @@ export default function WishlistPage() {
       )}
 
       {/* Hero Header */}
-      <div className="bg-gradient-to-r from-[#1e1b4b] via-[#311062] to-[#4a044e] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden shadow-md">
-        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
+      <div className="bg-linear-to-r from-[#1e1b4b] via-[#311062] to-[#4a044e] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden shadow-md">
+        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#fff_1px,transparent_1px)] bg-size-[16px_16px]" />
         <div className="max-w-7xl mx-auto relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold uppercase tracking-wider mb-3">
@@ -246,7 +246,7 @@ export default function WishlistPage() {
                   <div className="mt-6 pt-4 border-t border-gray-100 flex items-center gap-2">
                     <button
                       onClick={() => handleMoveToCart(item)}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#F06800] via-[#f54278] to-[#9842dc] text-white font-bold text-xs shadow-sm hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-linear-to-r from-[#F06800] via-[#f54278] to-[#9842dc] text-white font-bold text-xs shadow-sm hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />

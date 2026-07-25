@@ -167,7 +167,7 @@ export default function DraftsPage() {
                   className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col group"
                 >
                   {/* Draft Canvas Preview Box */}
-                  <div className="relative bg-slate-100 p-6 flex items-center justify-center min-h-[220px] border-b border-slate-100 overflow-hidden">
+                  <div className="relative bg-slate-100 p-6 flex items-center justify-center min-h-55 border-b border-slate-100 overflow-hidden">
                     <div className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur-xs px-3 py-1 rounded-full text-[10px] font-black uppercase text-slate-700 border border-slate-200 shadow-2xs">
                       {isDoubleSided ? 'Double Sided Design' : 'Single Sided Design'}
                     </div>
