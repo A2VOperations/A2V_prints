@@ -9,6 +9,14 @@ const orderItemSchema = new mongoose.Schema(
     quantity: { type: Number, default: 1 },
     quality: { type: String },
     image: { type: String },
+    style: { type: String },
+    qtyOption: { type: String },
+    customDesign: { type: mongoose.Schema.Types.Mixed },
+    uploadedFile: { type: String },
+    uploadedImageUrl: { type: String },
+    uploadedFiles: [{ type: String }],
+    uploadedImageUrls: [{ type: String }],
+    customSelections: [{ type: mongoose.Schema.Types.Mixed }],
   },
   { _id: false }
 );

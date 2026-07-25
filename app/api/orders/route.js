@@ -88,6 +88,14 @@ export async function POST(request) {
         quantity: Number(item.quantity) || 1,
         quality: String(item.quality || item.style || "Standard"),
         image: String(item.image || ""),
+        style: item.style ? String(item.style) : undefined,
+        qtyOption: item.qtyOption ? String(item.qtyOption) : undefined,
+        customDesign: item.customDesign || null,
+        uploadedFile: item.uploadedFile || null,
+        uploadedImageUrl: item.uploadedImageUrl || null,
+        uploadedFiles: item.uploadedFiles || [],
+        uploadedImageUrls: item.uploadedImageUrls || [],
+        customSelections: item.customSelections || [],
       };
     });
 

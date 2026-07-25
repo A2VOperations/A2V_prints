@@ -1,6 +1,6 @@
 // app/signup/page.js
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -9,6 +9,15 @@ export default function SignupPage() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loginHref, setLoginHref] = useState("/login");
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const redirectParam = searchParams.get("redirect");
+    if (redirectParam) {
+      setLoginHref(`/login?redirect=${encodeURIComponent(redirectParam)}`);
+    }
+  }, []);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -35,8 +44,16 @@ export default function SignupPage() {
       }
 
       window.dispatchEvent(new Event("auth-change"));
-      router.push("/");
-      router.refresh();
+
+      const searchParams = new URLSearchParams(window.location.search);
+      const redirectUrl = searchParams.get("redirect");
+
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+      } else {
+        router.push("/");
+        router.refresh();
+      }
     } catch (err) {
       setLoading(false);
       setError("Unable to connect to server. Please try again.");
@@ -138,7 +155,7 @@ export default function SignupPage() {
           <p className="text-sm text-gray-600">
             Already have an account?{" "}
             <Link
-              href="/login"
+              href={loginHref}
               className="font-semibold text-[#f54278] hover:text-[#d32f60] transition-colors"
             >
               Log In →

@@ -1558,8 +1558,8 @@ function StudioEditorContent() {
                       safeSize: `${safetyMarginX}mm x ${safetyMarginY}mm`,
                       bleedMarginX,
                       bleedMarginY,
-                      safeMarginX,
-                      safeMarginY
+                      safeMarginX: safetyMarginX,
+                      safeMarginY: safetyMarginY
                     })
                   });
                   if (res.ok) {

@@ -1,6 +1,6 @@
 // app/login/page.js
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -9,6 +9,15 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [signupHref, setSignupHref] = useState("/signup");
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const redirectParam = searchParams.get("redirect");
+    if (redirectParam) {
+      setSignupHref(`/signup?redirect=${encodeURIComponent(redirectParam)}`);
+    }
+  }, []);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -36,7 +45,13 @@ export default function LoginPage() {
 
       // Dispatch storage or trigger event so navbar can refresh if needed
       window.dispatchEvent(new Event("auth-change"));
-      if (data.user && data.user.role === "admin") {
+
+      const searchParams = new URLSearchParams(window.location.search);
+      const redirectUrl = searchParams.get("redirect");
+
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+      } else if (data.user && data.user.role === "admin") {
         window.location.href = "/admin";
       } else {
         window.location.href = "/dashboard";
@@ -127,7 +142,7 @@ export default function LoginPage() {
           <p className="text-sm text-gray-600">
             Don&apos;t have an account?{" "}
             <Link
-              href="/signup"
+              href={signupHref}
               className="font-semibold text-[#f54278] hover:text-[#d32f60] transition-colors"
             >
               Create free account →

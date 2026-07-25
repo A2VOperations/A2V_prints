@@ -334,7 +334,7 @@ export default function CartPage() {
   useEffect(() => {
     async function checkAuth() {
       try {
-        const res = await fetch('/api/auth/me')
+        const res = await fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
         const data = await res.json()
         const loggedUser = data?.user || null
         setUser(loggedUser)
@@ -436,20 +436,35 @@ export default function CartPage() {
 
   const handleCheckout = async () => {
     if (cart.length === 0) return
-    if (!user) {
+    let activeUser = user
+
+    // Dynamic fallback check if user state hasn't resolved yet
+    if (!activeUser) {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+        const data = await res.json()
+        if (data?.user) {
+          activeUser = data.user
+          setUser(activeUser)
+        }
+      } catch (e) {}
+    }
+
+    if (!activeUser) {
       if (typeof window !== 'undefined') {
         window.location.href = '/login?redirect=/cart'
       }
       return
     }
+
     try {
       await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customer: {
-            name: user?.name || 'Customer',
-            email: user?.email || 'customer@example.com',
+            name: activeUser?.name || 'Customer',
+            email: activeUser?.email || 'customer@example.com',
           },
           items: cart,
           itemsSummary: cart.map((i) => `${i.quantity || 1}x ${i.name || i.title || 'Custom Print Product'}`).join(', '),
@@ -463,7 +478,8 @@ export default function CartPage() {
       console.error('Failed creating order in DB:', err)
     }
     setOrderSuccessModal(true)
-    clearCart(user ? user.id : null)
+    clearCart(activeUser ? activeUser.id : null)
+    clearCart(null)
     setCart([])
   }
 
