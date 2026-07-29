@@ -182,6 +182,51 @@ const parseMmDimensions = (str, defaultX = 2, defaultY = 2) => {
   return { x: defaultX, y: defaultY };
 };
 
+const downloadOriginalImageFile = (imageUrl, filename = 'image-asset') => {
+  if (!imageUrl) return;
+  try {
+    let cleanUrl = imageUrl;
+    if (cleanUrl.startsWith('url(')) {
+      cleanUrl = cleanUrl.replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+    }
+    if (cleanUrl.startsWith('data:')) {
+      const a = document.createElement('a');
+      a.href = cleanUrl;
+      a.download = filename;
+      a.setAttribute('download', filename);
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    fetch(cleanUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        a.setAttribute('download', filename);
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(blobUrl);
+      })
+      .catch(() => {
+        const a = document.createElement('a');
+        a.href = cleanUrl;
+        a.target = '_blank';
+        a.download = filename;
+        a.setAttribute('download', filename);
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+  } catch (e) {
+    window.open(imageUrl, '_blank');
+  }
+};
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("overview");
@@ -3235,53 +3280,6 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                 </div>
-
-                <div className="bg-surface-container-lowest border border-outline-variant p-6 rounded-xl space-y-4">
-                  <h3 className="font-semibold text-base text-primary">Workshop Quality Settings</h3>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1">
-                      Default Artwork DPI Standard
-                    </label>
-                    <select
-                      value={storeConfig.defaultDPI}
-                      onChange={(e) =>
-                        setStoreConfig({
-                          ...storeConfig,
-                          defaultDPI: Number(e.target.value)
-                        })
-                      }
-                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2 text-sm"
-                    >
-                      <option value="300">300 DPI (Standard High-Definition Print)</option>
-                      <option value="600">600 DPI (Ultra Precision Lithograph)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1">
-                      Standard Bleed Threshold
-                    </label>
-                    <input
-                      type="text"
-                      value={storeConfig.bleedThreshold}
-                      onChange={(e) =>
-                        setStoreConfig({ ...storeConfig, bleedThreshold: e.target.value })
-                      }
-                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2 text-sm"
-                    >
-                    </input>
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      onClick={handleSaveStoreConfig}
-                      className="w-full py-2.5 bg-primary text-on-primary rounded-lg font-medium text-sm hover:brightness-110 transition-all cursor-pointer"
-                    >
-                      Save Dynamic Configuration
-                    </button>
-                  </div>
-                </div>
               </div>
             </div>
           )}
@@ -3470,14 +3468,54 @@ export default function AdminDashboardPage() {
                         );
                       })() : null}
 
-                      {/* Separate Individual Added Images & Logos Download Section */}
+                      {/* Separate Individual Added Images, Backgrounds & Logos Download Section */}
                       {(() => {
                         const allAddedImages = [];
+
+                        const isImgVal = (val) => {
+                          if (!val || typeof val !== 'string') return false;
+                          return (
+                            val.startsWith('http') ||
+                            val.startsWith('/') ||
+                            val.startsWith('data:image') ||
+                            val.startsWith('blob:') ||
+                            val.startsWith('url(') ||
+                            val.includes('cloudinary') ||
+                            val.includes('storage')
+                          );
+                        };
+
+                        const cleanUrlStr = (val) => {
+                          if (!val) return '';
+                          if (val.startsWith('url(')) {
+                            return val.replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+                          }
+                          return val;
+                        };
+
+                        // Check Front Background Image
+                        if (isImgVal(item.customDesign?.frontBackground)) {
+                          allAddedImages.push({
+                            source: 'Front Background Image',
+                            label: 'Front Side Background',
+                            url: cleanUrlStr(item.customDesign.frontBackground)
+                          });
+                        }
+
+                        // Check Back Background Image
+                        if (isImgVal(item.customDesign?.backBackground)) {
+                          allAddedImages.push({
+                            source: 'Back Background Image',
+                            label: 'Back Side Background',
+                            url: cleanUrlStr(item.customDesign.backBackground)
+                          });
+                        }
+
                         if (item.customDesign?.frontElements) {
                           item.customDesign.frontElements.forEach((el, idx) => {
                             if ((el.type === 'image' || el.type === 'svg') && (el.url || el.svgContent)) {
                               allAddedImages.push({
-                                source: 'Front Side Design',
+                                source: 'Front Side Element',
                                 label: el.label || `Front Image #${idx + 1}`,
                                 url: el.url,
                                 svgContent: el.svgContent
@@ -3489,7 +3527,7 @@ export default function AdminDashboardPage() {
                           item.customDesign.backElements.forEach((el, idx) => {
                             if ((el.type === 'image' || el.type === 'svg') && (el.url || el.svgContent)) {
                               allAddedImages.push({
-                                source: 'Back Side Design',
+                                source: 'Back Side Element',
                                 label: el.label || `Back Image #${idx + 1}`,
                                 url: el.url,
                                 svgContent: el.svgContent
@@ -3502,14 +3540,14 @@ export default function AdminDashboardPage() {
                             allAddedImages.push({
                               source: 'Uploaded Photo',
                               label: `Uploaded Photo #${idx + 1}`,
-                              url
+                              url: cleanUrlStr(url)
                             });
                           });
                         } else if (item.uploadedImageUrl) {
                           allAddedImages.push({
                             source: 'Uploaded Artwork',
                             label: item.uploadedFile || 'Uploaded Artwork File',
-                            url: item.uploadedImageUrl
+                            url: cleanUrlStr(item.uploadedImageUrl)
                           });
                         }
 
@@ -3519,17 +3557,17 @@ export default function AdminDashboardPage() {
                           <div className="bg-amber-50/90 rounded-2xl p-4 border border-amber-200 space-y-3">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                                <span>🖼️</span> Individual Added Images & Logos ({allAddedImages.length})
+                                <span>🖼️</span> Individual Added Images, Backgrounds & Logos ({allAddedImages.length})
                               </span>
                               <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                                Separate High-Res Downloads
+                                High-Res Asset Downloads
                               </span>
                             </div>
 
                             <div className="flex flex-wrap gap-4 items-center">
                               {allAddedImages.map((imgObj, iIdx) => (
-                                <div key={iIdx} className="flex flex-col items-center gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs w-36">
-                                  <div className="w-24 h-24 bg-slate-50 rounded-lg overflow-hidden flex items-center justify-center border border-slate-100 p-1">
+                                <div key={iIdx} className="flex flex-col items-center gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs w-40">
+                                  <div className="w-28 h-28 bg-slate-50 rounded-lg overflow-hidden flex items-center justify-center border border-slate-100 p-1">
                                     {imgObj.url ? (
                                       <img src={imgObj.url} alt={imgObj.label} className="w-full h-full object-contain" />
                                     ) : imgObj.svgContent ? (
@@ -3541,6 +3579,13 @@ export default function AdminDashboardPage() {
                                     <span className="text-[9px] font-bold text-slate-500 uppercase block truncate">{imgObj.source}</span>
                                   </div>
                                   <div className="flex flex-col gap-1.5 w-full pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => downloadOriginalImageFile(imgObj.url, `${selectedOrder.orderId || 'order'}-asset-${iIdx + 1}`)}
+                                      className="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
+                                    >
+                                      <span>💾</span> Download Image File
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => downloadPhotoAsPDF(imgObj.url, `${selectedOrder.orderId || 'order'}-image-${iIdx + 1}.pdf`)}

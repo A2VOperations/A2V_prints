@@ -53,6 +53,16 @@ function NavigationListener({ setIsNavigating }) {
       if (!anchor || !anchor.href) return;
       if (anchor.target && anchor.target !== '_self') return;
 
+      // Ignore download anchors, blob URLs, and data URLs so downloads don't trigger global loading overlay
+      if (anchor.hasAttribute('download') || anchor.download) return;
+      if (
+        anchor.href.startsWith('blob:') ||
+        anchor.href.startsWith('data:') ||
+        anchor.href.startsWith('javascript:')
+      ) {
+        return;
+      }
+
       try {
         const targetUrl = new URL(anchor.href, window.location.origin);
         const targetPath = targetUrl.pathname.replace(/\/$/, '') || '/';
