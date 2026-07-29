@@ -9,32 +9,34 @@ export default function CategoryClientView({ category, slug, initialProducts = [
   const [sortBy, setSortBy] = useState('Recommended');
 
   const [filters, setFilters] = useState({
-    turnaround24: false,
-    turnaround23: false,
-    turnaround35: false,
-    vector: false,
-    printReady: false,
-    sourceFile: false,
-    bestseller: false,
-    popular: false,
-    trending: false,
+    pricePresets: [],
+    minPrice: '',
+    maxPrice: '',
+    tags: [],
+    types: [],
   });
 
-  const toggleFilter = (key) => {
-    setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleArrayFilter = (category, value) => {
+    setFilters((prev) => {
+      const current = prev[category] || [];
+      const updated = current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value];
+      return { ...prev, [category]: updated };
+    });
+  };
+
+  const handlePriceInputChange = (field, value) => {
+    setFilters((prev) => ({ ...prev, [field]: value }));
   };
 
   const clearAll = () => {
     setFilters({
-      turnaround24: false,
-      turnaround23: false,
-      turnaround35: false,
-      vector: false,
-      printReady: false,
-      sourceFile: false,
-      bestseller: false,
-      popular: false,
-      trending: false,
+      pricePresets: [],
+      minPrice: '',
+      maxPrice: '',
+      tags: [],
+      types: [],
     });
     setSearchQuery('');
   };
@@ -66,76 +68,90 @@ export default function CategoryClientView({ category, slug, initialProducts = [
     );
   }, [initialProducts, searchQuery]);
 
-  const matchesTurnaround = (item, key) => {
-    const t = (item.turnaround || '').toLowerCase();
-    if (key === 'turnaround24') return t.includes('24') || t.includes('hour');
-    if (key === 'turnaround23') return t.includes('2-3') || t.includes('48');
-    if (key === 'turnaround35') return t.includes('3-5') || t.includes('4-5') || t.includes('day');
-    return false;
+  const getNumericPrice = (item) => {
+    if (typeof item.numericPrice === 'number' && item.numericPrice > 0) return item.numericPrice;
+    const str = (item.price || item.unitPriceText || '').toString();
+    const clean = str.replace(/[^0-9.]/g, '');
+    return parseFloat(clean) || 0;
   };
 
-  const matchesDeliverable = (item, key) => {
-    const dList = item.deliverables || [];
-    const text = dList.join(' ').toLowerCase();
-    if (key === 'vector') return text.includes('vector') || text.includes('ai') || text.includes('eps') || text.includes('svg');
-    if (key === 'printReady') return text.includes('print') || text.includes('pdf') || text.includes('cmyk');
-    if (key === 'sourceFile') return text.includes('source') || text.includes('psd') || text.includes('figma') || text.includes('word') || text.includes('docx');
-    return false;
+  const matchesPrice = (item, presetOrMinMax) => {
+    const p = getNumericPrice(item);
+    if (presetOrMinMax === 'under500') return p > 0 && p < 500;
+    if (presetOrMinMax === '500to1000') return p >= 500 && p <= 1000;
+    if (presetOrMinMax === '1000to2500') return p > 1000 && p <= 2500;
+    if (presetOrMinMax === 'above2500') return p > 2500;
+    return true;
   };
 
-  const matchesBadge = (item, key) => {
+  const matchesTag = (item, tagKey) => {
     const b = (item.badge || '').toLowerCase();
-    if (key === 'bestseller') return b.includes('best');
-    if (key === 'popular') return b.includes('popular');
-    if (key === 'trending') return b.includes('trending') || b.includes('new');
+    const d = (item.desc || item.description || '').toLowerCase();
+    const n = (item.name || item.title || '').toLowerCase();
+
+    if (tagKey === 'bestseller') return b.includes('best') || b.includes('bestseller');
+    if (tagKey === 'popular') return b.includes('popular');
+    if (tagKey === 'trending') return b.includes('trending') || b.includes('new');
+    if (tagKey === 'featured') return item.isFeatured === true || b.includes('featured');
+    if (tagKey === 'premium') return b.includes('premium') || d.includes('premium') || n.includes('premium');
+    return false;
+  };
+
+  const matchesType = (item, typeKey) => {
+    const st = (item.serviceType || '').toLowerCase();
+    const cs = (item.categorySlug || item.categoryName || slug || '').toLowerCase();
+
+    if (typeKey === 'printing') return st === 'printing' || (!st && (cs.includes('card') || cs.includes('print') || cs.includes('tshirt') || cs.includes('mug') || cs.includes('banner')));
+    if (typeKey === 'graphic') return st === 'graphic' || (!st && (cs.includes('design') || cs.includes('logo') || cs.includes('brand') || cs.includes('social')));
+    if (typeKey === 'custom') return st === 'custom' || (!st && (cs.includes('custom') || cs.includes('pack') || cs.includes('hoodie')));
     return false;
   };
 
   const getCount = (type, key) => {
     return baseServices.filter((item) => {
-      if (type === 'turnaround') return matchesTurnaround(item, key);
-      if (type === 'deliverable') return matchesDeliverable(item, key);
-      if (type === 'badge') return matchesBadge(item, key);
+      if (type === 'price') return matchesPrice(item, key);
+      if (type === 'tag') return matchesTag(item, key);
+      if (type === 'type') return matchesType(item, key);
       return true;
     }).length;
   };
 
   const categoryServices = useMemo(() => {
     const filtered = baseServices.filter((item) => {
-      const isTurnaroundFiltered = filters.turnaround24 || filters.turnaround23 || filters.turnaround35;
-      const matchT = !isTurnaroundFiltered ||
-        (filters.turnaround24 && matchesTurnaround(item, 'turnaround24')) ||
-        (filters.turnaround23 && matchesTurnaround(item, 'turnaround23')) ||
-        (filters.turnaround35 && matchesTurnaround(item, 'turnaround35'));
+      // 1. Price Filter
+      const p = getNumericPrice(item);
+      let matchPrice = true;
+      if (filters.minPrice !== '' && !isNaN(parseFloat(filters.minPrice))) {
+        if (p < parseFloat(filters.minPrice)) matchPrice = false;
+      }
+      if (filters.maxPrice !== '' && !isNaN(parseFloat(filters.maxPrice))) {
+        if (p > parseFloat(filters.maxPrice)) matchPrice = false;
+      }
+      if (filters.pricePresets.length > 0) {
+        const matchAnyPreset = filters.pricePresets.some((preset) => matchesPrice(item, preset));
+        if (!matchAnyPreset) matchPrice = false;
+      }
 
-      const isDeliverableFiltered = filters.vector || filters.printReady || filters.sourceFile;
-      const matchD = !isDeliverableFiltered ||
-        (filters.vector && matchesDeliverable(item, 'vector')) ||
-        (filters.printReady && matchesDeliverable(item, 'printReady')) ||
-        (filters.sourceFile && matchesDeliverable(item, 'sourceFile'));
+      // 2. Tags Filter
+      let matchTags = true;
+      if (filters.tags.length > 0) {
+        matchTags = filters.tags.some((tagKey) => matchesTag(item, tagKey));
+      }
 
-      const isBadgeFiltered = filters.bestseller || filters.popular || filters.trending;
-      const matchB = !isBadgeFiltered ||
-        (filters.bestseller && matchesBadge(item, 'bestseller')) ||
-        (filters.popular && matchesBadge(item, 'popular')) ||
-        (filters.trending && matchesBadge(item, 'trending'));
+      // 3. Types Filter
+      let matchTypes = true;
+      if (filters.types.length > 0) {
+        matchTypes = filters.types.some((typeKey) => matchesType(item, typeKey));
+      }
 
-      return matchT && matchD && matchB;
+      return matchPrice && matchTags && matchTypes;
     });
 
     const sorted = [...filtered];
     if (sortBy === 'Price: Low to High') {
-      sorted.sort((a, b) => {
-        const pA = parseFloat((a.price || '').replace(/[^0-9.]/g, '')) || 0;
-        const pB = parseFloat((b.price || '').replace(/[^0-9.]/g, '')) || 0;
-        return pA - pB;
-      });
+      sorted.sort((a, b) => getNumericPrice(a) - getNumericPrice(b));
     } else if (sortBy === 'Price: High to Low') {
-      sorted.sort((a, b) => {
-        const pA = parseFloat((a.price || '').replace(/[^0-9.]/g, '')) || 0;
-        const pB = parseFloat((b.price || '').replace(/[^0-9.]/g, '')) || 0;
-        return pB - pA;
-      });
+      sorted.sort((a, b) => getNumericPrice(b) - getNumericPrice(a));
     }
     return sorted;
   }, [baseServices, filters, sortBy]);
@@ -199,10 +215,11 @@ export default function CategoryClientView({ category, slug, initialProducts = [
       </div>
 
       {/* Modern Split Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
+
+      {/* <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
         <div className="bg-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-100 shadow-xl overflow-hidden relative">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Column: Typography & Search */}
+       
             <div className="lg:col-span-7 space-y-6">
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 text-[#CC3B10] text-xs font-extrabold tracking-wide uppercase border border-orange-100">
                 <span className="w-2 h-2 rounded-full bg-[#CC3B10] animate-pulse" />
@@ -220,7 +237,7 @@ export default function CategoryClientView({ category, slug, initialProducts = [
                 {description}
               </p>
 
-              {/* Search input */}
+      
               <div className="pt-2 max-w-xl">
                 <div className="relative">
                   <input
@@ -254,8 +271,6 @@ export default function CategoryClientView({ category, slug, initialProducts = [
                 </div>
               </div>
             </div>
-
-            {/* Right Column: Visual Showcase */}
             <div className="lg:col-span-5 flex justify-center">
               <div className="relative w-full max-w-sm aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
                 <img
@@ -275,7 +290,7 @@ export default function CategoryClientView({ category, slug, initialProducts = [
             </div>
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Featured Templates Quick Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10">
@@ -345,138 +360,111 @@ export default function CategoryClientView({ category, slug, initialProducts = [
                 </button>
               </div>
 
-              {/* Turnaround Time Filter */}
+              {/* 1. Price Range Filter */}
               <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Turnaround Time</h3>
-                <div className="space-y-2.5">
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.turnaround24}
-                        onChange={() => toggleFilter('turnaround24')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>24 Hours Express</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('turnaround', 'turnaround24')})</span>
-                  </label>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Price Range</h3>
+                <div className="space-y-2.5 mb-4">
+                  {[
+                    { key: 'under500', label: 'Under ₹500' },
+                    { key: '500to1000', label: '₹500 - ₹1,000' },
+                    { key: '1000to2500', label: '₹1,000 - ₹2,500' },
+                    { key: 'above2500', label: 'Above ₹2,500' },
+                  ].map((p) => {
+                    const isChecked = filters.pricePresets.includes(p.key);
+                    return (
+                      <label key={p.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleArrayFilter('pricePresets', p.key)}
+                            className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
+                          />
+                          <span>{p.label}</span>
+                        </div>
+                        <span className="text-slate-400 text-[11px]">({getCount('price', p.key)})</span>
+                      </label>
+                    );
+                  })}
+                </div>
 
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.turnaround23}
-                        onChange={() => toggleFilter('turnaround23')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>2-3 Days Standard</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('turnaround', 'turnaround23')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.turnaround35}
-                        onChange={() => toggleFilter('turnaround35')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>3-5+ Days Extended</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('turnaround', 'turnaround35')})</span>
-                  </label>
+                {/* Custom Min / Max Price Inputs */}
+                <div className="pt-2">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">Custom Range (₹)</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="number"
+                      placeholder="Min"
+                      value={filters.minPrice}
+                      onChange={(e) => handlePriceInputChange('minPrice', e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#CC3B10]"
+                    />
+                    <input
+                      type="number"
+                      placeholder="Max"
+                      value={filters.maxPrice}
+                      onChange={(e) => handlePriceInputChange('maxPrice', e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#CC3B10]"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Deliverables Included Filter */}
+              {/* 2. Tags Filter */}
               <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Deliverables Included</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Tags</h3>
                 <div className="space-y-2.5">
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.vector}
-                        onChange={() => toggleFilter('vector')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Vector Source (AI / EPS)</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('deliverable', 'vector')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.printReady}
-                        onChange={() => toggleFilter('printReady')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Print-Ready High-Res PDF</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('deliverable', 'printReady')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.sourceFile}
-                        onChange={() => toggleFilter('sourceFile')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Editable Source File</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('deliverable', 'sourceFile')})</span>
-                  </label>
+                  {[
+                    { key: 'bestseller', label: 'Bestseller' },
+                    { key: 'popular', label: 'Popular Choice' },
+                    { key: 'trending', label: 'New & Trending' },
+                    { key: 'featured', label: 'Featured Items' },
+                    { key: 'premium', label: 'Premium Quality' },
+                  ].map((t) => {
+                    const isChecked = filters.tags.includes(t.key);
+                    return (
+                      <label key={t.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleArrayFilter('tags', t.key)}
+                            className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
+                          />
+                          <span>{t.label}</span>
+                        </div>
+                        <span className="text-slate-400 text-[11px]">({getCount('tag', t.key)})</span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Special Badges Filter */}
+              {/* 3. Types Filter */}
               <div className="pt-5">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Special Tags</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Types</h3>
                 <div className="space-y-2.5">
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.bestseller}
-                        onChange={() => toggleFilter('bestseller')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Bestseller</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('badge', 'bestseller')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.popular}
-                        onChange={() => toggleFilter('popular')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Popular Choice</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('badge', 'popular')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.trending}
-                        onChange={() => toggleFilter('trending')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>New & Trending</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('badge', 'trending')})</span>
-                  </label>
+                  {[
+                    { key: 'printing', label: 'Printing & Physical' },
+                    { key: 'graphic', label: 'Graphic Design Service' },
+                    { key: 'custom', label: 'Custom & Bespoke' },
+                  ].map((tp) => {
+                    const isChecked = filters.types.includes(tp.key);
+                    return (
+                      <label key={tp.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleArrayFilter('types', tp.key)}
+                            className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
+                          />
+                          <span>{tp.label}</span>
+                        </div>
+                        <span className="text-slate-400 text-[11px]">({getCount('type', tp.key)})</span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             </div>

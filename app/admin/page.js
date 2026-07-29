@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { categoryTemplateMap } from "../lib/templatesData";
 import { downloadDesignAsPDF, downloadDesignAsJPG, downloadPhotoAsPDF, downloadPhotoAsJPG } from "../lib/designExport";
 
@@ -278,9 +279,11 @@ export default function AdminDashboardPage() {
 
   // Selected order for modal
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // Load dynamic data from Backend APIs
   const fetchAllData = async () => {
+    setLoading(true);
     try {
       // 1. Check Auth
       const authRes = await fetch("/api/auth/me", { credentials: "include" });
@@ -339,7 +342,9 @@ export default function AdminDashboardPage() {
       }
     } catch (err) {
       console.error("Failed loading dynamic admin data:", err);
-    } 
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -972,6 +977,17 @@ export default function AdminDashboardPage() {
     const params = new URLSearchParams(paramsObj);
     window.open(`/Editer?${params.toString()}`, '_blank');
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
+        <LoadingSpinner />
+        <p className="mt-4 text-xs sm:text-sm font-extrabold text-slate-700 tracking-wider uppercase">
+          Loading Admin Dashboard...
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface text-on-surface font-sans flex antialiased">

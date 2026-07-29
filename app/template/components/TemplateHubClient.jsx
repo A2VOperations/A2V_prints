@@ -110,11 +110,10 @@ export default function TemplateHubClient() {
               <button
                 key={ind}
                 onClick={() => setSelectedIndustry(ind)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all ${
-                  selectedIndustry === ind
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all ${selectedIndustry === ind
                     ? 'bg-[#031A30] text-white shadow-md scale-105'
                     : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
-                }`}
+                  }`}
               >
                 {ind}
               </button>
