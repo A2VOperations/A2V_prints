@@ -4,6 +4,8 @@ import Topbar from "./components/topbar";
 import Navbar from "./components/navbar";
 import Megabar from "./components/megabar";
 import Footer from "./components/footer";
+import StyledComponentsRegistry from "../lib/registry";
+import { NavigationProvider } from "../components/NavigationProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,13 +42,19 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Topbar />
-        <Navbar />
-        <Megabar />
-        <div className="flex-grow flex flex-col">{children}</div>
-        <Footer />
+        <StyledComponentsRegistry>
+          <NavigationProvider>
+            <Topbar />
+            <Navbar />
+            <Megabar />
+            <div className="flex-grow flex flex-col">{children}</div>
+            <Footer />
+          </NavigationProvider>
+        </StyledComponentsRegistry>
       </body>
     </html>
   );
 }
+
+
 

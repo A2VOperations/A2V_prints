@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { categoryTemplateMap, getAllTemplates, getCategoryTemplates } from '../../lib/templatesData';
 import { useDatabaseData } from '../../lib/useDatabaseData';
+import LoadingSpinner from '../../../components/LoadingSpinner';
 
 const parseAspectRatio = (sizeStr) => {
   if (!sizeStr) return "1.75 / 1";
@@ -28,8 +29,8 @@ const getEditerParams = (templateObj, formState = {}, fallbackCategory = 'visiti
     if (typeof window !== 'undefined') {
       const existingOptsRaw = sessionStorage.getItem('a2v_product_options');
       let existingOpts = {};
-      try { existingOpts = existingOptsRaw ? JSON.parse(existingOptsRaw) : {}; } catch(e) {}
-      
+      try { existingOpts = existingOptsRaw ? JSON.parse(existingOptsRaw) : {}; } catch (e) { }
+
       const mergedOpts = {
         ...existingOpts,
         productId: templateObj.id || existingOpts.productId || '1',
@@ -60,7 +61,7 @@ const getEditerParams = (templateObj, formState = {}, fallbackCategory = 'visiti
         }
       }));
     }
-  } catch (e) {}
+  } catch (e) { }
 
   const paramsObj = {
     templateId: templateObj.id || '',
@@ -91,20 +92,26 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [dbTemplates, setDbTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   React.useEffect(() => {
+    let isSubscribed = true;
     const fetchDbTemplates = async () => {
       try {
+        setLoading(true);
         const res = await fetch('/api/templates?limit=500');
         if (res.ok) {
           const data = await res.json();
-          setDbTemplates(data.data || []);
+          if (isSubscribed) setDbTemplates(data.data || []);
         }
       } catch (err) {
         console.error('Failed fetching live templates:', err);
+      } finally {
+        if (isSubscribed) setLoading(false);
       }
     };
     fetchDbTemplates();
+    return () => { isSubscribed = false; };
   }, []);
 
   // "Make it yours" Brand Kit State
@@ -159,7 +166,7 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
       try {
         const raw = sessionStorage.getItem('a2v_product_options');
         if (raw) setUserProductSelection(JSON.parse(raw) || null);
-      } catch (e) {}
+      } catch (e) { }
     }
   }, []);
 
@@ -170,7 +177,7 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
 
   const matchedService = useMemo(() => {
     const allServices = [...(printingServicesList || []), ...(graphicServicesList || [])];
-    return allServices.find(s => 
+    return allServices.find(s =>
       String(s.categorySlug || s.categoryName || s.id || '').toLowerCase() === categorySlug.toLowerCase() ||
       String(s.title || '').toLowerCase() === categorySlug.replace(/-/g, ' ').toLowerCase()
     ) || null;
@@ -178,7 +185,7 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
 
   const matchedCategoryDb = useMemo(() => {
     const allCategories = [...(printingCategories || []), ...(graphicCategories || [])];
-    return allCategories.find(c => 
+    return allCategories.find(c =>
       String(c.slug || c.name || c.id || '').toLowerCase() === categorySlug.toLowerCase() ||
       (matchedService && String(c.slug || c.name || '').toLowerCase() === String(matchedService.categorySlug || matchedService.categoryName || '').toLowerCase())
     ) || null;
@@ -339,7 +346,7 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
         const matchInd = (t.industry || '').toLowerCase().includes(q);
         if (!matchTitle && !matchStyle && !matchInd) return false;
       }
-  
+
       // Active facet filters
       if (activeFilters.color.length > 0) {
         // Simple color substring checking or attribute checking
@@ -361,9 +368,13 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
       return true;
     });
 
-    
+
     return list;
-  }, [allCategoryTemplates, searchQuery,activeFilters]);
+  }, [allCategoryTemplates, searchQuery, activeFilters]);
+
+  if (loading) {
+    return <LoadingSpinner />;
+  }
 
   return (
     <div className="min-h-screen bg-[#FDFBF9] text-slate-800 font-sans pb-24">
@@ -531,11 +542,11 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
                 )}
               </div>
 
-              
+
             </div>
 
             {/* Templates Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">  
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
 
               {/* Template Cards */}
               {filteredTemplates.map((template) => {
@@ -596,16 +607,7 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
                     {/* Customize Button */}
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const queryString = getEditerParams(template, {
-                          companyName: brandNameInput || '',
-                          personName: '',
-                          jobTitle: brandTaglineInput || '',
-                          selectedColor: template.colors?.[0] || '#2563EB'
-                        }, categoryInfo?.name || categorySlug, categoryInfo);
-                        router.push(`/Editer?${queryString}`);
-                      }}
+                      onClick={() => handleOpenCustomizer(template)}
                       className="w-full bg-[#031A30] hover:bg-[#0A2D4E] text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
                     >
                       <span>Customize This Template</span>
@@ -725,8 +727,8 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
                         type="button"
                         onClick={() => setCardSide('Front')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${cardSide === 'Front'
-                            ? 'bg-[#031A30] text-white shadow-md font-black scale-105'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                          ? 'bg-[#031A30] text-white shadow-md font-black scale-105'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                           }`}
                       >
                         <div className="w-6 h-4 rounded overflow-hidden border border-slate-300/60 bg-slate-100 shrink-0">
@@ -738,8 +740,8 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
                         type="button"
                         onClick={() => setCardSide('Back')}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${cardSide === 'Back'
-                            ? 'bg-[#031A30] text-white shadow-md font-black scale-105'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                          ? 'bg-[#031A30] text-white shadow-md font-black scale-105'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                           }`}
                       >
                         <div className="w-6 h-4 rounded overflow-hidden border border-slate-300/60 bg-slate-100 shrink-0">

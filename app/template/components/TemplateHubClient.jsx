@@ -3,26 +3,37 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { categoryTemplateMap, getAllTemplates } from '../../lib/templatesData';
+import LoadingSpinner from '../../../components/LoadingSpinner';
 
 export default function TemplateHubClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndustry, setSelectedIndustry] = useState('All');
   const [dbTemplates, setDbTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   React.useEffect(() => {
+    let isMounted = true;
     const fetchDbTemplates = async () => {
       try {
+        setLoading(true);
         const res = await fetch('/api/templates?limit=500');
         if (res.ok) {
           const data = await res.json();
-          setDbTemplates(data.data || []);
+          if (isMounted) setDbTemplates(data.data || []);
         }
       } catch (err) {
         console.error('Failed fetching live templates in Hub:', err);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
     fetchDbTemplates();
+    return () => { isMounted = false; };
   }, []);
+
+  if (loading) {
+    return <LoadingSpinner />;
+  }
 
   const allTemplates = React.useMemo(() => {
     return [...dbTemplates, ...getAllTemplates()];

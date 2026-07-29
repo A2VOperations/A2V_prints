@@ -5,6 +5,8 @@ import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useDatabaseData } from '../lib/useDatabaseData'
 import { addToCart, addToWishlist, compressImageForStorage } from '../lib/cartWishlist'
+import LoadingSpinner from '../../components/LoadingSpinner'
+import { useNavigation } from '../../components/NavigationProvider'
 
 const singleProductCache = new Map()
 const inFlightSingleProduct = new Map()
@@ -13,6 +15,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
   const params = useParams()
   const searchParams = useSearchParams()
   const router = useRouter()
+  const { startNavigating } = useNavigation()
   const { graphicServicesList, printingServicesList, printingCategories, graphicCategories } = useDatabaseData()
 
   const categoryKey = propCategory || params?.category || 'visiting-cards'
@@ -182,7 +185,13 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
   const fileInputRef = useRef(null)
   const [activeTab, setActiveTab] = useState('Description')
   const [openFaqIndex, setOpenFaqIndex] = useState(0)
-  const [isMounted] = useState(true)
+  const [isMounted, setIsMounted] = useState(false)
+  useEffect(() => {
+    setIsMounted(true)
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
+  }, [categoryKey, productId])
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [isWishlisted, setIsWishlisted] = useState(false)
 
@@ -378,6 +387,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
 
   const handleOnlineEditor = () => {
     try {
+      startNavigating()
       if (typeof window !== 'undefined') {
         const qualityObj = effectiveQualityOptions.find((q) => q.id === selectedQuality)
         const styleObj = effectiveStyleOptions.find((s) => s.id === selectedStyle)
@@ -409,15 +419,9 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
     router.push(`/template/${categoryKey || 'visiting-cards'}`)
   }
 
-  if (!isMounted) {
-    return (
-      <div className="min-h-screen bg-white py-16 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-[#F06800] border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-500 font-semibold text-sm">Loading product details...</p>
-        </div>
-      </div>
-    )
+  const isProductDataLoading = !initialProduct && !dbProduct && !matchedService
+  if (!isMounted || isProductDataLoading) {
+    return <LoadingSpinner />
   }
 
   return (
@@ -1186,9 +1190,15 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
 }
 
 export default function ProductDetail(props) {
+  const params = useParams()
+  const searchParams = useSearchParams()
+  const categoryKey = props.category || params?.category || 'visiting-cards'
+  const productId = props.id || params?.id || searchParams?.get('product') || categoryKey || '1'
+  const cacheKey = `${categoryKey}:${productId}`
+
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-slate-500 font-semibold">Loading product details...</div>}>
-      <ProductDetailInner {...props} />
+    <Suspense key={cacheKey} fallback={<LoadingSpinner />}>
+      <ProductDetailInner key={cacheKey} {...props} />
     </Suspense>
   )
 }
