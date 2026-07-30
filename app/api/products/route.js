@@ -148,6 +148,15 @@ export async function POST(request) {
       }
     }
 
+    // Ensure all images are stored on Cloudinary
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
+    if (body.image) {
+      body.image = await ensureCloudinaryUrl(body.image, "a2v_products");
+    }
+    if (Array.isArray(body.images)) {
+      body.images = await Promise.all(body.images.map((img) => ensureCloudinaryUrl(img, "a2v_products")));
+    }
+
     const newProduct = await Product.create(body);
 
     return NextResponse.json(

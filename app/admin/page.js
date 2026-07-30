@@ -327,8 +327,8 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   // Load dynamic data from Backend APIs
-  const fetchAllData = async () => {
-    setLoading(true);
+  const fetchAllData = async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     try {
       // 1. Check Auth
       const authRes = await fetch("/api/auth/me", { credentials: "include" });
@@ -388,7 +388,7 @@ export default function AdminDashboardPage() {
     } catch (err) {
       console.error("Failed loading dynamic admin data:", err);
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
   };
 
@@ -506,11 +506,11 @@ export default function AdminDashboardPage() {
         }
       }
 
-      await fetchAllData();
+      await fetchAllData(false);
       setActiveTab("products");
     } catch (err) {
       console.error(err);
-      showToastMsg("Saved product");
+      showToastMsg("Error saving product");
       setActiveTab("products");
     }
   };
@@ -672,7 +672,7 @@ export default function AdminDashboardPage() {
         }
       }
 
-      await fetchAllData();
+      await fetchAllData(false);
       setActiveTab("templates");
     } catch (err) {
       console.error(err);
@@ -735,7 +735,7 @@ export default function AdminDashboardPage() {
       }
       setEditingGraphicId(null);
       setGraphicsForm({ title: "", category: "image", url: "", svgContent: "", isActive: true });
-      await fetchAllData();
+      await fetchAllData(false);
     } catch (err) {
       console.error(err);
       showToastMsg("Error saving graphic asset");
@@ -782,17 +782,11 @@ export default function AdminDashboardPage() {
         setGraphicsForm((prev) => ({ ...prev, url: data.url }));
         showToastMsg("Uploaded to Cloudinary successfully!");
       } else {
-        showToastMsg(data.error || "Upload failed. Using fallback data URL.");
-        const dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (e) => resolve(e.target.result);
-          reader.readAsDataURL(file);
-        });
-        setGraphicsForm((prev) => ({ ...prev, url: dataUrl }));
+        showToastMsg(data.error || "Upload to Cloudinary failed.");
       }
     } catch (err) {
       console.error("Upload error:", err);
-      showToastMsg("Upload failed");
+      showToastMsg("Upload to Cloudinary failed");
     } finally {
       setGraphicUploading(false);
     }
@@ -820,21 +814,11 @@ export default function AdminDashboardPage() {
         }
         showToastMsg(`Uploaded ${side === "front" ? "Front/Design" : "Back"} photo to Cloudinary!`);
       } else {
-        showToastMsg(data.error || "Upload failed. Using fallback data URL.");
-        const dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (e) => resolve(e.target.result);
-          reader.readAsDataURL(file);
-        });
-        if (side === "front") {
-          setTemplateForm((prev) => ({ ...prev, frontImage: dataUrl }));
-        } else {
-          setTemplateForm((prev) => ({ ...prev, backImage: dataUrl }));
-        }
+        showToastMsg(data.error || "Upload to Cloudinary failed.");
       }
     } catch (err) {
       console.error("Template photo upload error:", err);
-      showToastMsg("Upload failed");
+      showToastMsg("Upload to Cloudinary failed");
     } finally {
       if (side === "front") setTemplateFrontUploading(false);
       else setTemplateBackUploading(false);
@@ -864,24 +848,11 @@ export default function AdminDashboardPage() {
         });
         showToastMsg("Product photo uploaded to Cloudinary!");
       } else {
-        showToastMsg(data.error || "Upload failed. Using fallback data URL.");
-        const dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (e) => resolve(e.target.result);
-          reader.readAsDataURL(file);
-        });
-        setProductForm((prev) => {
-          const updated = [...(prev.images || []), dataUrl];
-          return {
-            ...prev,
-            images: updated,
-            image: prev.image || updated[0]
-          };
-        });
+        showToastMsg(data.error || "Upload to Cloudinary failed.");
       }
     } catch (err) {
       console.error("Product photo upload error:", err);
-      showToastMsg("Upload failed");
+      showToastMsg("Upload to Cloudinary failed");
     } finally {
       setProductPhotoUploading(false);
     }

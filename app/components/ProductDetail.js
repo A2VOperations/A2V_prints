@@ -441,7 +441,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
           {/* Left Column: Image Gallery Carousel */}
           <div className="lg:col-span-6 w-full flex flex-col select-none">
             {/* Main Display Box */}
-            <div className="relative aspect-video w-full rounded-2xl sm:rounded-3xl bg-[#f8f9fa] border border-slate-200/80 flex items-center justify-center overflow-hidden shadow-sm group">
+            <div className="relative w-full rounded-2xl sm:rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm group">
               {/* Optional Badge */}
               {product.badge && (
                 <span className="absolute top-4 left-4 z-20 px-3 py-1 rounded-lg bg-[linear-gradient(90deg,#F06800_0%,hsla(328,100%,51%,1)_100%)] text-white text-xs font-extrabold tracking-wider uppercase shadow-xs">
@@ -480,7 +480,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
                 key={currentImage}
                 src={currentImage}
                 alt={`${product.title} - View ${activeImageIndex + 1}`}
-                className="w-full h-full object-cover sm:object-cover mix-blend-darken transform transition-all duration-300 drop-shadow-md relative z-10 animate-in fade-in zoom-in-95"
+                className="w-full h-auto block transform transition-all duration-300 relative z-10 animate-in fade-in zoom-in-95"
                 loading="lazy"
               />
 
@@ -517,7 +517,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
                       <img
                         src={imgUrl}
                         alt={`${product.title} thumbnail ${idx + 1}`}
-                        className="w-full h-full object-cover rounded-md mix-blend-darken"
+                        className="w-full h-full object-cover rounded-md"
                       />
                     </button>
                   )
@@ -898,31 +898,52 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
               multiple
               accept="image/*,.pdf,.ai,.psd,.png,.jpg,.jpeg,.zip,.doc,.docx"
               className="hidden"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const files = Array.from(e.target.files || [])
                 if (files.length > 0) {
+                  const selected = files.slice(0, 2)
                   setUploadedFiles((prevFiles) => {
-                    const combined = files.length >= 2 ? files.slice(0, 2) : [...prevFiles, ...files].slice(0, 2)
-                    combined.forEach((file, idx) => {
-                      if (file.type && file.type.startsWith('image/')) {
-                        compressImageForStorage(file, 600, 600, 0.65).then((compressedUrl) => {
-                          setUploadedImageUrls((prevUrls) => {
-                            const updated = [...(prevUrls || [])]
-                            updated[idx] = compressedUrl
-                            return updated
-                          })
-                        })
-                      } else {
+                    return files.length >= 2 ? selected : [...prevFiles, ...selected].slice(0, 2)
+                  })
+                  for (let idx = 0; idx < selected.length; idx++) {
+                    const file = selected[idx]
+                    try {
+                      const formData = new FormData()
+                      formData.append('file', file)
+                      formData.append('folder', 'a2v_customer_uploads')
+                      const res = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                      })
+                      const data = await res.json()
+                      if (data.success && data.url) {
                         setUploadedImageUrls((prevUrls) => {
                           const updated = [...(prevUrls || [])]
-                          updated[idx] = null
+                          updated[idx] = data.url
                           return updated
                         })
+                        continue
                       }
-                    })
-                    return combined
-                  })
-                  const names = files.slice(0, 2).map(f => f.name).join(', ')
+                    } catch (err) {
+                      console.error('Customer file upload to Cloudinary error:', err)
+                    }
+                    if (file.type && file.type.startsWith('image/')) {
+                      compressImageForStorage(file, 600, 600, 0.65).then((compressedUrl) => {
+                        setUploadedImageUrls((prevUrls) => {
+                          const updated = [...(prevUrls || [])]
+                          updated[idx] = compressedUrl
+                          return updated
+                        })
+                      })
+                    } else {
+                      setUploadedImageUrls((prevUrls) => {
+                        const updated = [...(prevUrls || [])]
+                        updated[idx] = null
+                        return updated
+                      })
+                    }
+                  }
+                  const names = selected.map(f => f.name).join(', ')
                   showProductToast(`Attached "${names}" to your order!`)
                 }
               }}

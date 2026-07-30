@@ -106,6 +106,15 @@ export async function PUT(request, { params }) {
       }
     }
 
+    // Ensure images are stored on Cloudinary
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
+    if (body.image) {
+      body.image = await ensureCloudinaryUrl(body.image, "a2v_products");
+    }
+    if (Array.isArray(body.images)) {
+      body.images = await Promise.all(body.images.map((img) => ensureCloudinaryUrl(img, "a2v_products")));
+    }
+
     Object.assign(product, body);
     const arrayFields = ["customOptions", "quantityTiers", "qualityOptions", "styleOptions", "specifications", "images", "deliverables", "options"];
     arrayFields.forEach((field) => {

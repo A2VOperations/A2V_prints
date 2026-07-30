@@ -88,6 +88,11 @@ export async function POST(request) {
       );
     }
 
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
+    if (body.frontImage) body.frontImage = await ensureCloudinaryUrl(body.frontImage, "a2v_templates");
+    if (body.backImage) body.backImage = await ensureCloudinaryUrl(body.backImage, "a2v_templates");
+    if (body.image) body.image = await ensureCloudinaryUrl(body.image, "a2v_templates");
+
     const isVisitingCard = body.categorySlug === "visiting-cards";
     const catData = categoryTemplateMap[body.categorySlug] || {};
     const slugId = body.id || `tpl-${body.categorySlug}-${Date.now()}`;

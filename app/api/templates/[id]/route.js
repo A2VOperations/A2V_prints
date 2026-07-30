@@ -96,6 +96,11 @@ export async function PUT(request, { params }) {
       body.backBackground = body.backImage;
     }
 
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
+    if (body.frontImage) body.frontImage = await ensureCloudinaryUrl(body.frontImage, "a2v_templates");
+    if (body.backImage) body.backImage = await ensureCloudinaryUrl(body.backImage, "a2v_templates");
+    if (body.image) body.image = await ensureCloudinaryUrl(body.image, "a2v_templates");
+
     const up = await Template.findByIdAndUpdate(template._id, body, {
       new: true,
       runValidators: true,

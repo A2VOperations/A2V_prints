@@ -2037,57 +2037,74 @@ function StudioEditorContent() {
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           if (e.target.files?.[0]) {
                             const file = e.target.files[0];
-                            compressImageForStorage(file, 800, 800, 0.70).then((imgUrl) => {
-                              if (!imgUrl) return;
-                              const img = new Image();
-                              img.onload = () => {
-                                const natW = img.naturalWidth || 200;
-                                const natH = img.naturalHeight || 200;
-                                const maxDim = 180;
-                                let w = natW;
-                                let h = natH;
-                                if (w > maxDim || h > maxDim) {
-                                  if (w > h) {
-                                    h = Math.round((h / w) * maxDim);
-                                    w = maxDim;
-                                  } else {
-                                    w = Math.round((w / h) * maxDim);
-                                    h = maxDim;
-                                  }
+                            let imgUrl = null;
+                            try {
+                              const formData = new FormData();
+                              formData.append("file", file);
+                              formData.append("folder", "a2v_editor_uploads");
+                              const res = await fetch("/api/upload", {
+                                method: "POST",
+                                body: formData
+                              });
+                              const data = await res.json();
+                              if (data.success && data.url) {
+                                imgUrl = data.url;
+                              }
+                            } catch (err) {
+                              console.error("Editor upload error:", err);
+                            }
+                            if (!imgUrl) {
+                              imgUrl = await compressImageForStorage(file, 800, 800, 0.70);
+                            }
+                            if (!imgUrl) return;
+                            const img = new Image();
+                            img.onload = () => {
+                              const natW = img.naturalWidth || 200;
+                              const natH = img.naturalHeight || 200;
+                              const maxDim = 180;
+                              let w = natW;
+                              let h = natH;
+                              if (w > maxDim || h > maxDim) {
+                                if (w > h) {
+                                  h = Math.round((h / w) * maxDim);
+                                  w = maxDim;
+                                } else {
+                                  w = Math.round((w / h) * maxDim);
+                                  h = maxDim;
                                 }
-                                const newId = `el-img-${Date.now()}`;
-                                const newImgObj = {
-                                  id: Date.now(),
-                                  url: imgUrl,
-                                  name: file.name,
-                                  naturalWidth: natW,
-                                  naturalHeight: natH,
-                                  aspectRatio: natW / natH,
-                                  width: w,
-                                  height: h
-                                };
-                                setUploadedImages(prev => [newImgObj, ...prev]);
-                                setCurrentElements(prev => [
-                                  ...prev,
-                                  {
-                                    id: newId,
-                                    type: 'image',
-                                    url: imgUrl,
-                                    label: file.name.substring(0, 18),
-                                    x: 180,
-                                    y: 80,
-                                    width: w,
-                                    height: h,
-                                    aspectRatio: natW / natH
-                                  }
-                                ]);
-                                setSelectedId(newId);
+                              }
+                              const newId = `el-img-${Date.now()}`;
+                              const newImgObj = {
+                                id: Date.now(),
+                                url: imgUrl,
+                                name: file.name,
+                                naturalWidth: natW,
+                                naturalHeight: natH,
+                                aspectRatio: natW / natH,
+                                width: w,
+                                height: h
                               };
-                              img.src = imgUrl;
-                            });
+                              setUploadedImages(prev => [newImgObj, ...prev]);
+                              setCurrentElements(prev => [
+                                ...prev,
+                                {
+                                  id: newId,
+                                  type: 'image',
+                                  url: imgUrl,
+                                  label: file.name.substring(0, 18),
+                                  x: 180,
+                                  y: 80,
+                                  width: w,
+                                  height: h,
+                                  aspectRatio: natW / natH
+                                }
+                              ]);
+                              setSelectedId(newId);
+                            };
+                            img.src = imgUrl;
                           }
                         }}
                         className="hidden"
@@ -4304,8 +4321,7 @@ function StudioEditorContent() {
                           }}
                           className="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs text-white bg-[#0070e0] hover:bg-blue-600 transition-all shadow-sm cursor-pointer flex items-center justify-start gap-2 text-left leading-tight"
                         >
-                          <span className="text-base shrink-0">📄</span>
-                          <span>Add Template Back (+50%)</span>
+                          <span>Template Back (+50%)</span>
                         </button>
                       )}
 
@@ -4321,7 +4337,7 @@ function StudioEditorContent() {
                         }}
                         className="w-full py-2.5 px-3 rounded-xl font-extrabold text-xs text-red-600 hover:bg-red-50 border border-red-200 transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center leading-tight shadow-2xs"
                       >
-                        <span>🗑 Make Single Sided (+₹0)</span>
+                        <span>Single Sided (+₹0)</span>
                       </button>
                     </div>
                   )}

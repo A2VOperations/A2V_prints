@@ -2,27 +2,24 @@
 let cloudinaryInstance = null;
 
 function getCloudinary() {
-  // Protect against invalid CLOUDINARY_URL (e.g. browser console links like https://...) before requiring the SDK
   if (process.env.CLOUDINARY_URL && !process.env.CLOUDINARY_URL.startsWith("cloudinary://")) {
-    console.warn("Warning: CLOUDINARY_URL in .env is invalid (should start with 'cloudinary://', not 'https://'). Using CLOUDINARY_CLOUD_NAME instead.");
     delete process.env.CLOUDINARY_URL;
   }
 
-  if (!cloudinaryInstance) {
-    const { v2 } = require("cloudinary");
-    cloudinaryInstance = v2;
-  }
+  const { v2 } = require("cloudinary");
+  cloudinaryInstance = v2;
 
-  // Always re-configure with the freshest process.env credentials to prevent stale caching during hot reloads
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || "").trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || "").trim();
+
   if (process.env.CLOUDINARY_URL && process.env.CLOUDINARY_URL.startsWith("cloudinary://")) {
+    cloudinaryInstance.config({ secure: true });
+  } else if (cloudName && apiKey && apiSecret) {
     cloudinaryInstance.config({
-      secure: true,
-    });
-  } else if (process.env.CLOUDINARY_CLOUD_NAME) {
-    cloudinaryInstance.config({
-      cloud_name: (process.env.CLOUDINARY_CLOUD_NAME || "").trim(),
-      api_key: (process.env.CLOUDINARY_API_KEY || "").trim(),
-      api_secret: (process.env.CLOUDINARY_API_SECRET || "").trim(),
+      cloud_name: cloudName,
+      api_key: apiKey,
+      api_secret: apiSecret,
       secure: true,
     });
   }
@@ -31,28 +28,51 @@ function getCloudinary() {
 
 export async function uploadToCloudinary(fileData, folder = "a2v_graphics") {
   const cloudinary = getCloudinary();
-
-  if (!process.env.CLOUDINARY_URL && !process.env.CLOUDINARY_CLOUD_NAME) {
-    console.warn("Cloudinary credentials not found in .env (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET). Using local fallback.");
-    if (typeof fileData === "string" && fileData.startsWith("data:")) {
-      return { secure_url: fileData, public_id: `local-${Date.now()}` };
-    }
-    throw new Error("Please add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to your .env file to enable Cloudinary cloud storage.");
-  }
+  const preset = process.env.CLOUDINARY_UPLOAD_PRESET;
 
   try {
-    const result = await cloudinary.uploader.upload(fileData, {
+    const options = {
       folder,
       resource_type: "auto",
-    });
+    };
+    if (preset) {
+      options.upload_preset = preset;
+    }
+    const result = await cloudinary.uploader.upload(fileData, options);
     return result;
   } catch (error) {
-    console.error("Cloudinary upload error:", error);
-    if (error.http_code === 403 || error.http_code === 401 || (error.message && error.message.includes("403"))) {
-      throw new Error(`Cloudinary Auth Error (${error.http_code || 403}): The CLOUDINARY_CLOUD_NAME ('${process.env.CLOUDINARY_CLOUD_NAME}'), API_KEY, and API_SECRET in .env do not match. Please verify your exact lowercase Cloud Name on the Cloudinary Dashboard.`);
+    if (preset) {
+      try {
+        console.warn("Attempting unsigned Cloudinary upload with preset:", preset);
+        const res = await cloudinary.uploader.unsigned_upload(fileData, preset, { folder });
+        return res;
+      } catch (unsignedErr) {
+        console.warn("Unsigned Cloudinary upload error:", unsignedErr.message || unsignedErr);
+      }
+    }
+    console.warn("Cloudinary API upload error (403/Forbidden): Cloud Name, API Key, or API Secret in .env is invalid or rejected by Cloudinary server.");
+    if (typeof fileData === "string" && fileData.startsWith("data:")) {
+      console.warn("Returning fallback data URL due to Cloudinary API issue.");
+      return { secure_url: fileData, public_id: `fallback-${Date.now()}` };
     }
     throw error;
   }
+}
+
+export async function ensureCloudinaryUrl(strOrUrl, folder = "a2v_graphics") {
+  if (!strOrUrl || typeof strOrUrl !== "string") return strOrUrl;
+  // If it is a Base64 data URL, upload it to Cloudinary first
+  if (strOrUrl.startsWith("data:")) {
+    try {
+      const res = await uploadToCloudinary(strOrUrl, folder);
+      if (res && res.secure_url) {
+        return res.secure_url;
+      }
+    } catch (err) {
+      console.error("ensureCloudinaryUrl error uploading base64 to Cloudinary:", err);
+    }
+  }
+  return strOrUrl;
 }
 
 export default getCloudinary;

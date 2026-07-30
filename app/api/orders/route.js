@@ -75,29 +75,38 @@ export async function POST(request) {
 
     const orderId = body.orderId || `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
 
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
     const rawItems = Array.isArray(body.items) ? body.items : [];
-    const sanitizedItems = rawItems.map((item) => {
-      let numericPrice = item.numericPrice || item.price || 0;
-      if (typeof numericPrice !== "number") {
-        numericPrice = parseFloat(String(numericPrice).replace(/[^0-9.]/g, "")) || 0;
-      }
-      return {
-        productId: String(item.productId || item.id || ""),
-        name: String(item.name || item.title || "Custom Print Item"),
-        price: numericPrice,
-        quantity: Number(item.quantity) || 1,
-        quality: String(item.quality || item.style || "Standard"),
-        image: String(item.image || ""),
-        style: item.style ? String(item.style) : undefined,
-        qtyOption: item.qtyOption ? String(item.qtyOption) : undefined,
-        customDesign: item.customDesign || null,
-        uploadedFile: item.uploadedFile || null,
-        uploadedImageUrl: item.uploadedImageUrl || null,
-        uploadedFiles: item.uploadedFiles || [],
-        uploadedImageUrls: item.uploadedImageUrls || [],
-        customSelections: item.customSelections || [],
-      };
-    });
+    const sanitizedItems = await Promise.all(
+      rawItems.map(async (item) => {
+        let numericPrice = item.numericPrice || item.price || 0;
+        if (typeof numericPrice !== "number") {
+          numericPrice = parseFloat(String(numericPrice).replace(/[^0-9.]/g, "")) || 0;
+        }
+        let img = item.image ? await ensureCloudinaryUrl(String(item.image), "a2v_orders") : "";
+        let upUrl = item.uploadedImageUrl ? await ensureCloudinaryUrl(String(item.uploadedImageUrl), "a2v_orders") : null;
+        let upUrls = Array.isArray(item.uploadedImageUrls)
+          ? await Promise.all(item.uploadedImageUrls.map((u) => ensureCloudinaryUrl(String(u), "a2v_orders")))
+          : [];
+
+        return {
+          productId: String(item.productId || item.id || ""),
+          name: String(item.name || item.title || "Custom Print Item"),
+          price: numericPrice,
+          quantity: Number(item.quantity) || 1,
+          quality: String(item.quality || item.style || "Standard"),
+          image: img,
+          style: item.style ? String(item.style) : undefined,
+          qtyOption: item.qtyOption ? String(item.qtyOption) : undefined,
+          customDesign: item.customDesign || null,
+          uploadedFile: item.uploadedFile || null,
+          uploadedImageUrl: upUrl,
+          uploadedFiles: item.uploadedFiles || [],
+          uploadedImageUrls: upUrls,
+          customSelections: item.customSelections || [],
+        };
+      })
+    );
 
     const newOrder = await Order.create({
       orderId,

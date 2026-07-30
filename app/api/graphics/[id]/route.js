@@ -31,7 +31,8 @@ export async function PUT(request, { params }) {
 
     await connectDB();
     const { id } = await params;
-    const body = await request.json();
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
+    if (body.url) body.url = await ensureCloudinaryUrl(body.url, "a2v_graphics");
 
     const updated = await GraphicAsset.findOneAndUpdate(
       { id },

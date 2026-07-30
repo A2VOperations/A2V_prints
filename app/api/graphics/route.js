@@ -74,6 +74,9 @@ export async function POST(request) {
       );
     }
 
+    const { ensureCloudinaryUrl } = await import("@/app/lib/cloudinary");
+    if (body.url) body.url = await ensureCloudinaryUrl(body.url, "a2v_graphics");
+
     const assetId = body.id || `ga-${body.category}-${Date.now()}`;
     const newAsset = await GraphicAsset.create({
       id: assetId,
