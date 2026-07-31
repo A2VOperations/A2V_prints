@@ -7,7 +7,6 @@ import {
   updateCartQty,
   removeFromCart,
   clearCart,
-  addToWishlist,
 } from '../lib/cartWishlist'
 
 const renderShapeIcon = (shapeType, fill = '#000000') => {
@@ -426,13 +425,7 @@ export default function CartPage() {
     showToast('Item removed from cart')
   }
 
-  const handleSaveForLater = (item) => {
-    const uid = user ? user.id : null
-    addToWishlist(uid, item)
-    const updated = removeFromCart(uid, item.id)
-    setCart(updated)
-    showToast('Saved to your drafts!')
-  }
+
 
   const handleCheckout = async () => {
     if (cart.length === 0) return

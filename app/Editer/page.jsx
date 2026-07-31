@@ -976,8 +976,8 @@ function StudioEditorContent() {
 
   const handleBackgroundChange = (hex) => {
     setCurrentBackground(hex);
-    if (hex && typeof hex === 'string' && !hex.startsWith('http') && !hex.startsWith('/') && !hex.startsWith('data:image') && !hex.startsWith('blob:') && !hex.startsWith('url(') && hex !== '#ffffff' && hex !== 'transparent' && !recentColors.includes(hex.toLowerCase())) {
-      setRecentColors(prev => [hex.toLowerCase(), ...prev.slice(0, 5)]);
+    if (hex && typeof hex === 'string' && !hex.startsWith('http') && !hex.startsWith('/') && !hex.startsWith('data:image') && !hex.startsWith('blob:') && !hex.startsWith('url(') && hex !== '#ffffff' && hex !== 'transparent' && !(Array.isArray(recentColors) && recentColors.includes(hex.toLowerCase()))) {
+      setRecentColors(prev => [hex.toLowerCase(), ...(Array.isArray(prev) ? prev.slice(0, 5) : [])]);
     }
   };
 
@@ -1012,9 +1012,9 @@ function StudioEditorContent() {
   } else if (sessionOpts.selectedPrice || sessionOpts.numericPrice) {
     frontPrice = Number(sessionOpts.selectedPrice || sessionOpts.numericPrice) || 200;
   } else if (Array.isArray(sessionOpts.effectiveQtyOptions)) {
-    const matchedQtyOpt = sessionOpts.effectiveQtyOptions.find(q => (typeof q === 'string' ? q : q.label)?.includes(productOptions.quantity));
+    const matchedQtyOpt = sessionOpts.effectiveQtyOptions.find(q => productOptions?.quantity && (typeof q === 'string' ? q : q?.label || '')?.includes(productOptions.quantity));
     if (matchedQtyOpt) {
-      const labelMatch = (typeof matchedQtyOpt === 'string' ? matchedQtyOpt : matchedQtyOpt.label).match(/₹([0-9,.]+)/);
+      const labelMatch = (typeof matchedQtyOpt === 'string' ? matchedQtyOpt : (matchedQtyOpt?.label || '')).match(/₹([0-9,.]+)/);
       if (labelMatch) frontPrice = parseFloat(labelMatch[1].replace(/,/g, ''));
     }
   }
@@ -1023,7 +1023,7 @@ function StudioEditorContent() {
   const totalPrice = frontPrice + backAddonPrice;
 
   const qualityObj = effectiveQualityOptions.find(q => (q.title || q.id) === productOptions.stock || (q.title || q.id) === productOptions.quality);
-  const qualityModifier = qualityObj && qualityObj.priceModifier ? Number(qualityObj.priceModifier) : (productOptions.stock?.includes('Premium') ? 75 : 0);
+  const qualityModifier = qualityObj && qualityObj.priceModifier ? Number(qualityObj.priceModifier) : (typeof productOptions?.stock === 'string' && productOptions.stock.includes('Premium') ? 75 : 0);
 
   const styleObj = effectiveStyleOptions.find(s => (s.title || s.id) === productOptions.style);
   const styleModifier = styleObj && styleObj.priceModifier ? Number(styleObj.priceModifier) : 0;

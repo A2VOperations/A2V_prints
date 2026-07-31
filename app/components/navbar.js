@@ -3,26 +3,25 @@
 import Link from 'next/link'
 import React, { useState, useRef, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { getCart, getWishlist, getDrafts } from '../lib/cartWishlist'
+import { getCart, getDrafts } from '../lib/cartWishlist'
 
-const categories = [
-    'Category',
-    'All Products',
-    'T-Shirts & Apparel',
-    'Mugs & Drinkware',
-    'Business Cards',
-    'Banners & Signs',
-    'Stickers & Labels',
-    'Promotional Items',
+const defaultCategories = [
+    { label: 'All Categories', value: 'all' },
+    { label: 'Visiting Cards', value: 'visiting-cards' },
+    { label: 'Custom T-Shirts', value: 'custom-tshirts' },
+    { label: 'Banner & Poster', value: 'banner-poster' },
+    { label: 'Packaging & Labeling', value: 'packaging-labeling' },
+    { label: 'Mugs & Drinkware', value: 'mugs-drinkware' },
+    { label: 'Hoodies & Winterwear', value: 'hoodies-jackets' },
 ]
 
 export default function Navbar() {
     const router = useRouter()
     const pathname = usePathname()
-    const [selectedCategory, setSelectedCategory] = useState(categories[0])
+    const [categoriesList, setCategoriesList] = useState(defaultCategories)
+    const [selectedCategory, setSelectedCategory] = useState(defaultCategories[0])
     const [isCategoryOpen, setIsCategoryOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
-    const [wishlistCount, setWishlistCount] = useState(0)
     const [draftsCount, setDraftsCount] = useState(0)
     const [cartCount, setCartCount] = useState(0)
     const [user, setUser] = useState(null)
@@ -31,11 +30,29 @@ export default function Navbar() {
     const categoryRef = useRef(null)
     const userMenuRef = useRef(null)
 
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const res = await fetch('/api/categories')
+                const data = await res.json()
+                if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                    const formatted = data.data.map(cat => ({
+                        label: cat.name,
+                        value: cat.slug || cat.id
+                    }))
+                    setCategoriesList([{ label: 'All Categories', value: 'all' }, ...formatted])
+                }
+            } catch (err) {
+                console.error('Failed to load categories for navbar', err)
+            }
+        }
+        fetchCategories()
+    }, [])
+
     const refreshCounts = (u) => {
         const uid = u ? u.id : null
         const drafts = getDrafts(uid)
         setDraftsCount(drafts.length)
-        setWishlistCount(drafts.length)
         setCartCount(getCart(uid).reduce((s, i) => s + (i.quantity || 1), 0))
     }
 
@@ -62,14 +79,12 @@ export default function Navbar() {
     }, [])
 
     useEffect(() => {
-        const handleCartWishlistChange = () => {
+        const handleCartDraftChange = () => {
             refreshCounts(user)
         }
-        window.addEventListener('cart-wishlist-change', handleCartWishlistChange)
-        window.addEventListener('cart-draft-change', handleCartWishlistChange)
+        window.addEventListener('cart-draft-change', handleCartDraftChange)
         return () => {
-            window.removeEventListener('cart-wishlist-change', handleCartWishlistChange)
-            window.removeEventListener('cart-draft-change', handleCartWishlistChange)
+            window.removeEventListener('cart-draft-change', handleCartDraftChange)
         }
     }, [user])
 
@@ -87,7 +102,15 @@ export default function Navbar() {
     }, [])
 
     const handleSearch = (e) => {
-        e.preventDefault()
+        if (e) e.preventDefault()
+        const params = new URLSearchParams()
+        if (searchQuery.trim()) {
+            params.set('q', searchQuery.trim())
+        }
+        if (selectedCategory && selectedCategory.value !== 'all') {
+            params.set('category', selectedCategory.value)
+        }
+        router.push(`/search?${params.toString()}`)
     }
 
     const handleLogout = async () => {
@@ -121,11 +144,11 @@ export default function Navbar() {
                             <button
                                 type="button"
                                 onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                                className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 py-1.5 focus:outline-none cursor-pointer"
+                                className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 py-1.5 focus:outline-none cursor-pointer max-w-[130px] truncate"
                             >
-                                <span>{selectedCategory}</span>
+                                <span className="truncate">{selectedCategory.label}</span>
                                 <svg
-                                    className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${isCategoryOpen ? 'rotate-180' : ''
+                                    className={`w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform duration-200 ${isCategoryOpen ? 'rotate-180' : ''
                                         }`}
                                     fill="none"
                                     viewBox="0 0 24 24"
@@ -138,21 +161,21 @@ export default function Navbar() {
 
                             {/* Category Dropdown Menu */}
                             {isCategoryOpen && (
-                                <div className="absolute left-0 mt-3 w-52 bg-white shadow-xl rounded-xl border border-gray-100 py-2 z-50 text-gray-700 animate-in fade-in slide-in-from-top-1 duration-150">
-                                    {categories.map((cat) => (
+                                <div className="absolute left-0 mt-3 w-56 bg-white shadow-xl rounded-xl border border-gray-100 py-2 z-50 text-gray-700 max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
+                                    {categoriesList.map((cat) => (
                                         <button
-                                            key={cat}
+                                            key={cat.value}
                                             type="button"
                                             onClick={() => {
                                                 setSelectedCategory(cat)
                                                 setIsCategoryOpen(false)
                                             }}
-                                            className={`w-full text-left px-4 py-2 text-sm transition-colors cursor-pointer flex items-center justify-between ${selectedCategory === cat
+                                            className={`w-full text-left px-4 py-2 text-sm transition-colors cursor-pointer flex items-center justify-between ${selectedCategory.value === cat.value
                                                 ? 'bg-purple-50 text-[#9842dc] font-semibold'
                                                 : 'hover:bg-gray-50 text-gray-700'
                                                 }`}
                                         >
-                                            <span>{cat}</span>
+                                            <span className="truncate">{cat.label}</span>
                                         </button>
                                     ))}
                                 </div>

@@ -1649,17 +1649,48 @@ export default function AdminDashboardPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
-                        Product Description
-                      </label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-semibold text-secondary uppercase tracking-wider">
+                          Product Description
+                        </label>
+                        <span className="text-[10px] text-slate-400 font-semibold">Press Enter to add new point</span>
+                      </div>
                       <textarea
-                        rows="3"
+                        rows="4"
                         value={productForm.description}
-                        onChange={(e) =>
-                          setProductForm({ ...productForm, description: e.target.value })
-                        }
-                        placeholder="Describe material, specifications, finishes..."
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-primary"
+                        onFocus={() => {
+                          if (!productForm.description || productForm.description.trim() === '') {
+                            setProductForm((prev) => ({ ...prev, description: '• ', desc: '• ' }));
+                          }
+                        }}
+                        onChange={(e) => {
+                          let val = e.target.value;
+                          if (val && !val.startsWith('• ')) {
+                            if (val.startsWith('•')) {
+                              val = '• ' + val.slice(1).trimStart();
+                            } else {
+                              val = '• ' + val;
+                            }
+                          }
+                          setProductForm((prev) => ({ ...prev, description: val, desc: val }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const target = e.target;
+                            const start = target.selectionStart;
+                            const end = target.selectionEnd;
+                            const val = target.value;
+                            const updated = val.substring(0, start) + '\n• ' + val.substring(end);
+                            setProductForm((prev) => ({ ...prev, description: updated, desc: updated }));
+                            const nextPos = start + 3;
+                            setTimeout(() => {
+                              target.selectionStart = target.selectionEnd = nextPos;
+                            }, 0);
+                          }
+                        }}
+                        placeholder="• High quality paper stock&#10;• Premium matte or gloss finish&#10;• Vibrant full-color printing..."
+                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-primary font-medium leading-relaxed"
                       />
                     </div>
                   </div>

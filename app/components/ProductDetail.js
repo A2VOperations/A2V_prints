@@ -4,12 +4,45 @@ import React, { useState, useEffect, Suspense, useMemo, useRef } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useDatabaseData } from '../lib/useDatabaseData'
-import { addToCart, addToWishlist, compressImageForStorage } from '../lib/cartWishlist'
+import { addToCart, compressImageForStorage } from '../lib/cartWishlist'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import { useNavigation } from '../../components/NavigationProvider'
 
 const singleProductCache = new Map()
 const inFlightSingleProduct = new Map()
+
+function renderFormattedDescription(text, fallback = 'Make a lasting impression with premium quality prints and custom branding.') {
+  const content = text || fallback
+  if (!content) return null
+  const lines = content.split('\n').map((l) => l.trim()).filter(Boolean)
+  const hasBullets = lines.some((l) => l.startsWith('•') || l.startsWith('-') || l.startsWith('*'))
+
+  if (hasBullets) {
+    return (
+      <ul className="mt-2 space-y-1.5">
+        {lines.map((line, idx) => {
+          const cleanText = line.replace(/^[•\-\*]\s*/, '')
+          return (
+            <li key={idx} className="flex items-start gap-2 text-sm sm:text-base text-slate-700 font-medium leading-relaxed">
+              <span className="text-[#F06800] font-bold shrink-0 select-none">•</span>
+              <span>{cleanText}</span>
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      {lines.map((line, idx) => (
+        <p key={idx} className="text-sm sm:text-base text-slate-600 font-normal leading-relaxed">
+          {line}
+        </p>
+      ))}
+    </div>
+  )
+}
 
 function ProductDetailInner({ category: propCategory, id: propId, initialCategory = null, initialProduct = null, initialRecommendations = [] }) {
   const params = useParams()
@@ -344,33 +377,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
     }, 700)
   }
 
-  const handleAddToWishlistAction = () => {
-    const userId = currentUser ? currentUser.id : null
-    const qualityObj = effectiveQualityOptions.find((q) => q.id === selectedQuality)
-    const styleObj = effectiveStyleOptions.find((s) => s.id === selectedStyle)
-    const customSelectionsList = effectiveCustomOptions.map((opt, idx) => ({
-      name: opt.name || 'Option',
-      choice: selectedCustomOptions[idx] || (opt.choices?.[0]?.label || '')
-    }))
-    addToWishlist(userId, {
-      productId: product.id || product.numericId || '1',
-      title: product.title,
-      price: `₹${calculatedTotalPrice.toLocaleString('en-IN')}`,
-      numericPrice: calculatedTotalPrice,
-      image: uploadedImageUrl || product.image,
-      category: categoryKey,
-      qtyOption: selectedQty,
-      quality: qualityObj ? qualityObj.title : selectedQuality,
-      style: styleObj ? styleObj.title : selectedStyle,
-      customSelections: customSelectionsList,
-      uploadedFile: uploadedFiles.length > 0 ? uploadedFiles.map(f => f.name).join(' | ') : null,
-      uploadedFiles: uploadedFiles.map(f => f.name),
-      uploadedImageUrl: uploadedImageUrl || null,
-      uploadedImageUrls: uploadedImageUrls.filter(Boolean)
-    })
-    setIsWishlisted(true)
-    showProductToast('Saved to My Drafts!')
-  }
+
 
   const handleRemoveFile = (indexToRemove) => {
     setUploadedFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove))
@@ -449,17 +456,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
                 </span>
               )}
 
-              {/* Wishlist / Heart Button */}
-              <button
-                type="button"
-                onClick={handleAddToWishlistAction}
-                aria-label="Add to wishlist"
-                className="absolute top-4 right-4 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white shadow-md hover:shadow-lg flex items-center justify-center text-gray-700 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-              >
-                <svg className="w-5 h-5 sm:w-6 sm:h-6 transition-colors" viewBox="0 0 24 24" fill={isWishlisted ? '#e53e3e' : 'none'} stroke={isWishlisted ? '#e53e3e' : 'currentColor'} strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                </svg>
-              </button>
+
 
               {/* Left Navigation Arrow */}
               {galleryImages.length > 1 && (
@@ -531,9 +528,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
               {product.title}
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-600 font-normal leading-relaxed">
-              {product.description || 'Make a lasting impression with premium quality prints and custom branding.'}
-            </p>
+            {renderFormattedDescription(product.description)}
 
             <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-4 bg-orange-50/70 border border-orange-200/80 rounded-2xl p-4">
               <div>
@@ -1025,11 +1020,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
           <div className="py-2 text-slate-600 text-sm sm:text-base leading-relaxed">
             {activeTab === 'Description' && (
               <div className="space-y-4 animate-fadeIn">
-                {product.description && (
-                  <p className="leading-relaxed text-slate-700 font-medium">
-                    {product.description}
-                  </p>
-                )}
+                {product.description && renderFormattedDescription(product.description)}
                 <p className="leading-relaxed text-slate-600 font-normal">
                   Our custom prints are the perfect networking and branding tool. Printed on high-quality, durable materials, they offer a professional look and feel that leaves a lasting impression. Choose between matte or glossy finishes to perfectly match your brand&apos;s aesthetic. The crisp printing ensures your text is legible and your colors pop, making every connection count.
                 </p>

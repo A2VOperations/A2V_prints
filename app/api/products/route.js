@@ -27,10 +27,13 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const categorySlug = searchParams.get("categorySlug") || searchParams.get("category");
     const serviceType = searchParams.get("serviceType");
-    const search = searchParams.get("search");
+    const search = searchParams.get("search") || searchParams.get("q");
     const badge = searchParams.get("badge");
     const isActiveParam = searchParams.get("isActive");
     const isFeaturedParam = searchParams.get("isFeatured");
+    const minPriceParam = searchParams.get("minPrice");
+    const maxPriceParam = searchParams.get("maxPrice");
+    const minRatingParam = searchParams.get("minRating");
     const limit = parseInt(searchParams.get("limit") || "100", 10);
     const page = parseInt(searchParams.get("page") || "1", 10);
     const sort = searchParams.get("sort") || "createdAt_desc";
@@ -57,13 +60,25 @@ export async function GET(request) {
       filter.isFeatured = true;
     }
 
+    if (minPriceParam || maxPriceParam) {
+      filter.numericPrice = {};
+      if (minPriceParam) filter.numericPrice.$gte = parseFloat(minPriceParam);
+      if (maxPriceParam) filter.numericPrice.$lte = parseFloat(maxPriceParam);
+    }
+
+    if (minRatingParam) {
+      filter.rating = { $gte: parseFloat(minRatingParam) };
+    }
+
     if (search && search.trim() !== "") {
-      const searchRegex = new RegExp(search.trim(), "i");
+      const searchRegex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), "i");
       filter.$or = [
         { name: searchRegex },
         { title: searchRegex },
         { desc: searchRegex },
         { description: searchRegex },
+        { categoryName: searchRegex },
+        { categorySlug: searchRegex },
         { id: searchRegex },
       ];
     }
