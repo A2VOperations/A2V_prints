@@ -273,10 +273,23 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
 
     let customMod = 0
     effectiveCustomOptions.forEach((opt, idx) => {
-      const choiceLabel = selectedCustomOptions[idx]
-      const choiceObj = (opt.choices || []).find(c => c.label === choiceLabel)
-      if (choiceObj && choiceObj.priceModifier) {
-        customMod += Number(choiceObj.priceModifier) || 0
+      const rawType = (opt.type || 'dropdown').toLowerCase()
+      const isMulti = rawType.includes('multi') || rawType.includes('checkbox')
+      const sel = selectedCustomOptions[idx]
+
+      if (isMulti && Array.isArray(sel)) {
+        sel.forEach((choiceLabel) => {
+          const choiceObj = (opt.choices || []).find((c) => (typeof c === 'object' ? c.label : c) === choiceLabel)
+          if (choiceObj && choiceObj.priceModifier) {
+            customMod += Number(choiceObj.priceModifier) || 0
+          }
+        })
+      } else {
+        const choiceLabel = typeof sel === 'string' ? sel : (Array.isArray(sel) ? sel[0] : '')
+        const choiceObj = (opt.choices || []).find((c) => (typeof c === 'object' ? c.label : c) === choiceLabel)
+        if (choiceObj && choiceObj.priceModifier) {
+          customMod += Number(choiceObj.priceModifier) || 0
+        }
       }
     })
 
@@ -345,10 +358,21 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
     const userId = currentUser ? currentUser.id : null
     const qualityObj = effectiveQualityOptions.find((q) => q.id === selectedQuality)
     const styleObj = effectiveStyleOptions.find((s) => s.id === selectedStyle)
-    const customSelectionsList = effectiveCustomOptions.map((opt, idx) => ({
-      name: opt.name || 'Option',
-      choice: selectedCustomOptions[idx] || (opt.choices?.[0]?.label || '')
-    }))
+    const customSelectionsList = effectiveCustomOptions.map((opt, idx) => {
+      const rawType = (opt.type || 'dropdown').toLowerCase()
+      const isMulti = rawType.includes('multi') || rawType.includes('checkbox')
+      const sel = selectedCustomOptions[idx]
+      let choiceVal = ''
+      if (isMulti && Array.isArray(sel)) {
+        choiceVal = sel.length > 0 ? sel.join(', ') : 'None'
+      } else {
+        choiceVal = typeof sel === 'string' ? sel : (opt.choices?.[0]?.label || '')
+      }
+      return {
+        name: opt.name || 'Option',
+        choice: choiceVal
+      }
+    })
     const itemPayload = {
       productId: product.id || product.numericId || '1',
       title: product.title,
@@ -832,54 +856,176 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
                     {/* Dynamic Custom Variables & Selected Details */}
                     {effectiveCustomOptions.length > 0 && (
                       <div className="space-y-6 pt-4 border-t border-slate-200/80">
-                        {effectiveCustomOptions.map((opt, optIdx) => (
-                          <div key={optIdx}>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
-                              <span>{opt.name || `Custom Option ${optIdx + 1}`}</span>
-                              {opt.required && <span className="text-[10px] text-[#F06800] font-bold">Required</span>}
-                            </label>
-                            {opt.type === 'dropdown' ? (
-                              <select
-                                value={selectedCustomOptions[optIdx] || ''}
-                                onChange={(e) => setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: e.target.value }))}
-                                className="w-full bg-slate-50/80 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F06800] focus:border-[#F06800] transition-all cursor-pointer"
-                              >
-                                {(opt.choices || []).map((c, cIdx) => (
-                                  <option key={cIdx} value={c.label}>
-                                    {c.label} {c.priceModifier ? `(+₹${c.priceModifier})` : ''}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                {(opt.choices || []).map((c, cIdx) => {
-                                  const isSelected = selectedCustomOptions[optIdx] === c.label
-                                  const mod = Number(c.priceModifier) || 0
-                                  return (
-                                    <button
-                                      key={cIdx}
-                                      type="button"
-                                      onClick={() => setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: c.label }))}
-                                      className={`p-3 rounded-xl text-center cursor-pointer transition-all duration-200 flex items-center justify-between px-4 border-2 select-none ${isSelected
-                                        ? 'bg-[#fff3ec] border-[#F06800] text-[#c84b00] shadow-xs font-bold'
-                                        : 'bg-slate-50/50 hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
-                                        }`}
-                                    >
-                                      <span className="text-sm">{c.label}</span>
-                                      {mod > 0 ? (
-                                        <span className={`text-xs font-extrabold ${isSelected ? 'text-[#F06800]' : 'text-slate-500'}`}>
-                                          +₹{mod}
-                                        </span>
-                                      ) : (
-                                        <span className="text-[11px] text-slate-400">Included</span>
-                                      )}
-                                    </button>
-                                  )
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        ))}
+                        {effectiveCustomOptions.map((opt, optIdx) => {
+                          const rawType = (opt.type || 'dropdown').toLowerCase()
+                          const isDropdown = rawType.includes('dropdown') || rawType === 'select'
+                          const isRadio = rawType.includes('radio') && !rawType.includes('multi')
+                          const isCheckbox = rawType.includes('checkbox') || rawType.includes('check')
+                          const isMultiPills = rawType.includes('multi-pills') || rawType.includes('multi-pill') || (rawType.includes('multi') && !isCheckbox)
+
+                          const currentSelection = selectedCustomOptions[optIdx]
+                          const isMulti = isCheckbox || isMultiPills
+
+                          const toggleMultiChoice = (choiceLabel) => {
+                            setSelectedCustomOptions((prev) => {
+                              const currentList = Array.isArray(prev[optIdx])
+                                ? prev[optIdx]
+                                : (prev[optIdx] ? [prev[optIdx]] : [])
+                              const exists = currentList.includes(choiceLabel)
+                              const nextList = exists
+                                ? currentList.filter((item) => item !== choiceLabel)
+                                : [...currentList, choiceLabel]
+                              return { ...prev, [optIdx]: nextList }
+                            })
+                          }
+
+                          return (
+                            <div key={optIdx}>
+                              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                <span>{opt.name || `Custom Option ${optIdx + 1}`}</span>
+                                <div className="flex items-center gap-2">
+                                  {isMulti && (
+                                    <span className="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full font-extrabold border border-sky-200">
+                                      Multi-Select
+                                    </span>
+                                  )}
+                                  {opt.required && <span className="text-[10px] text-[#F06800] font-bold">Required</span>}
+                                </div>
+                              </label>
+
+                              {isDropdown ? (
+                                <select
+                                  value={typeof currentSelection === 'string' ? currentSelection : (currentSelection?.[0] || '')}
+                                  onChange={(e) => setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: e.target.value }))}
+                                  className="w-full bg-slate-50/80 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F06800] focus:border-[#F06800] transition-all cursor-pointer"
+                                >
+                                  {(opt.choices || []).map((c, cIdx) => {
+                                    const label = typeof c === 'object' ? c.label : c
+                                    const mod = typeof c === 'object' && c.priceModifier ? Number(c.priceModifier) : 0
+                                    return (
+                                      <option key={cIdx} value={label}>
+                                        {label} {mod > 0 ? `(+₹${mod})` : ''}
+                                      </option>
+                                    )
+                                  })}
+                                </select>
+                              ) : isCheckbox ? (
+                                <div className="space-y-2.5">
+                                  {(opt.choices || []).map((c, cIdx) => {
+                                    const label = typeof c === 'object' ? c.label : c
+                                    const isChecked = Array.isArray(currentSelection) ? currentSelection.includes(label) : currentSelection === label
+                                    const mod = typeof c === 'object' && c.priceModifier ? Number(c.priceModifier) : 0
+                                    return (
+                                      <label
+                                        key={cIdx}
+                                        onClick={(e) => {
+                                          e.preventDefault()
+                                          toggleMultiChoice(label)
+                                        }}
+                                        className={`flex items-center justify-between p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${isChecked
+                                          ? 'bg-[#fff3ec] border-[#F06800] text-[#c84b00] font-bold shadow-xs'
+                                          : 'bg-slate-50/50 hover:bg-slate-50 border-slate-200 text-slate-700 font-medium'
+                                          }`}
+                                      >
+                                        <div className="flex items-center gap-3">
+                                          <input
+                                            type="checkbox"
+                                            checked={isChecked}
+                                            onChange={() => { }}
+                                            className="w-4 h-4 text-[#F06800] accent-[#F06800] rounded focus:ring-[#F06800]"
+                                          />
+                                          <span className="text-sm">{label}</span>
+                                        </div>
+                                        {mod > 0 ? (
+                                          <span className={`text-xs font-extrabold ${isChecked ? 'text-[#F06800]' : 'text-slate-500'}`}>
+                                            +₹{mod}
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400">Included</span>
+                                        )}
+                                      </label>
+                                    )
+                                  })}
+                                </div>
+                              ) : isRadio ? (
+                                <div className="space-y-2.5">
+                                  {(opt.choices || []).map((c, cIdx) => {
+                                    const label = typeof c === 'object' ? c.label : c
+                                    const isSelected = currentSelection === label
+                                    const mod = typeof c === 'object' && c.priceModifier ? Number(c.priceModifier) : 0
+                                    return (
+                                      <label
+                                        key={cIdx}
+                                        onClick={() => setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: label }))}
+                                        className={`flex items-center justify-between p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${isSelected
+                                          ? 'bg-[#fff3ec] border-[#F06800] text-[#c84b00] font-bold shadow-xs'
+                                          : 'bg-slate-50/50 hover:bg-slate-50 border-slate-200 text-slate-700 font-medium'
+                                          }`}
+                                      >
+                                        <div className="flex items-center gap-3">
+                                          <input
+                                            type="radio"
+                                            name={`custom_opt_${optIdx}`}
+                                            checked={isSelected}
+                                            onChange={() => setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: label }))}
+                                            className="w-4 h-4 text-[#F06800] accent-[#F06800] focus:ring-[#F06800]"
+                                          />
+                                          <span className="text-sm">{label}</span>
+                                        </div>
+                                        {mod > 0 ? (
+                                          <span className={`text-xs font-extrabold ${isSelected ? 'text-[#F06800]' : 'text-slate-500'}`}>
+                                            +₹{mod}
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400">Included</span>
+                                        )}
+                                      </label>
+                                    )
+                                  })}
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap gap-2.5">
+                                  {(opt.choices || []).map((c, cIdx) => {
+                                    const label = typeof c === 'object' ? c.label : c
+                                    const isSelected = isMulti
+                                      ? (Array.isArray(currentSelection) && currentSelection.includes(label))
+                                      : currentSelection === label
+                                    const mod = typeof c === 'object' && c.priceModifier ? Number(c.priceModifier) : 0
+                                    return (
+                                      <button
+                                        key={cIdx}
+                                        type="button"
+                                        onClick={() => {
+                                          if (isMulti) {
+                                            toggleMultiChoice(label)
+                                          } else {
+                                            setSelectedCustomOptions((prev) => ({ ...prev, [optIdx]: label }))
+                                          }
+                                        }}
+                                        className={`py-2.5 px-4 rounded-xl text-center cursor-pointer transition-all duration-200 flex items-center gap-2 border-2 select-none ${isSelected
+                                          ? 'bg-[#fff3ec] border-[#F06800] text-[#c84b00] shadow-xs font-bold'
+                                          : 'bg-slate-50/50 hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
+                                          }`}
+                                      >
+                                        {isMulti && (
+                                          <span className={`text-xs font-bold ${isSelected ? 'text-[#F06800]' : 'text-slate-400'}`}>
+                                            {isSelected ? '✓' : '+'}
+                                          </span>
+                                        )}
+                                        <span className="text-sm">{label}</span>
+                                        {mod > 0 ? (
+                                          <span className={`text-xs font-extrabold ${isSelected ? 'text-[#F06800]' : 'text-slate-500'}`}>
+                                            +₹{mod}
+                                          </span>
+                                        ) : null}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
                   </div>

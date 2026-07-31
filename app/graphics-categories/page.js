@@ -101,9 +101,14 @@ function AllCategoriesContent() {
 
   const matchesBadge = (item, key) => {
     const b = (item.badge || '').toLowerCase();
-    if (key === 'bestseller') return b.includes('best');
+    const d = (item.desc || item.description || '').toLowerCase();
+    const n = (item.name || item.title || '').toLowerCase();
+
+    if (key === 'bestseller') return b.includes('best') || b.includes('bestseller');
     if (key === 'popular') return b.includes('popular');
     if (key === 'trending') return b.includes('trending') || b.includes('new');
+    if (key === 'featured') return item.isFeatured === true || b.includes('featured');
+    if (key === 'premium') return b.includes('premium') || d.includes('premium') || n.includes('premium');
     return false;
   };
 
@@ -131,11 +136,13 @@ function AllCategoriesContent() {
         (filters.printReady && matchesDeliverable(item, 'printReady')) ||
         (filters.sourceFile && matchesDeliverable(item, 'sourceFile'));
 
-      const isBadgeFiltered = filters.bestseller || filters.popular || filters.trending;
+      const isBadgeFiltered = filters.bestseller || filters.popular || filters.trending || filters.featured || filters.premium;
       const matchB = !isBadgeFiltered ||
         (filters.bestseller && matchesBadge(item, 'bestseller')) ||
         (filters.popular && matchesBadge(item, 'popular')) ||
-        (filters.trending && matchesBadge(item, 'trending'));
+        (filters.trending && matchesBadge(item, 'trending')) ||
+        (filters.featured && matchesBadge(item, 'featured')) ||
+        (filters.premium && matchesBadge(item, 'premium'));
 
       return matchT && matchD && matchB;
     });
@@ -345,48 +352,30 @@ function AllCategoriesContent() {
                 </div>
               </div>
 
-              {/* Service Popularity Filter */}
+              {/* Tags Filter */}
               <div className="pt-5">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Service Tier</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Tags</h3>
                 <div className="space-y-2.5">
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.bestseller}
-                        onChange={() => toggleFilter('bestseller')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Best Seller</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('badge', 'bestseller')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.popular}
-                        onChange={() => toggleFilter('popular')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>Popular Choice</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('badge', 'popular')})</span>
-                  </label>
-
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={filters.trending}
-                        onChange={() => toggleFilter('trending')}
-                        className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                      />
-                      <span>New & Trending</span>
-                    </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('badge', 'trending')})</span>
-                  </label>
+                  {[
+                    { key: 'bestseller', label: 'Bestseller' },
+                    { key: 'popular', label: 'Popular Choice' },
+                    { key: 'trending', label: 'New & Trending' },
+                    { key: 'featured', label: 'Featured Items' },
+                    { key: 'premium', label: 'Premium Quality' },
+                  ].map((t) => (
+                    <label key={t.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(filters[t.key])}
+                          onChange={() => toggleFilter(t.key)}
+                          className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
+                        />
+                        <span>{t.label}</span>
+                      </div>
+                      <span className="text-slate-400 text-[11px]">({getCount('badge', t.key)})</span>
+                    </label>
+                  ))}
                 </div>
               </div>
             </div>

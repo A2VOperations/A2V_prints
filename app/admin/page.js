@@ -1636,15 +1636,39 @@ export default function AdminDashboardPage() {
                         <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
                           Product Badge
                         </label>
-                        <input
-                          type="text"
-                          value={productForm.badge}
-                          onChange={(e) =>
-                            setProductForm({ ...productForm, badge: e.target.value })
+                        <select
+                          value={
+                            ['', 'Bestseller', 'Popular Choice', 'New & Trending', 'Featured Items', 'Premium Quality'].includes(productForm.badge)
+                              ? productForm.badge
+                              : 'custom'
                           }
-                          placeholder="e.g. Bestseller, New"
-                          className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
-                        />
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'custom') {
+                              setProductForm({ ...productForm, badge: productForm.badge && !['Bestseller', 'Popular Choice', 'New & Trending', 'Featured Items', 'Premium Quality'].includes(productForm.badge) ? productForm.badge : 'Custom Tag' });
+                            } else {
+                              setProductForm({ ...productForm, badge: val });
+                            }
+                          }}
+                          className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary font-medium"
+                        >
+                          <option value="">None (No Badge)</option>
+                          <option value="Bestseller">Bestseller</option>
+                          <option value="Popular Choice">Popular Choice</option>
+                          <option value="New & Trending">New & Trending</option>
+                          <option value="Featured Items">Featured Items</option>
+                          <option value="Premium Quality">Premium Quality</option>
+                          <option value="custom">Custom Tag...</option>
+                        </select>
+                        {(!['', 'Bestseller', 'Popular Choice', 'New & Trending', 'Featured Items', 'Premium Quality'].includes(productForm.badge) || productForm.badge === 'custom') && (
+                          <input
+                            type="text"
+                            value={productForm.badge === 'custom' ? '' : productForm.badge}
+                            onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })}
+                            placeholder="Enter custom badge text..."
+                            className="mt-2 w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2 text-xs focus:outline-none focus:border-primary"
+                          />
+                        )}
                       </div>
                     </div>
 
@@ -1753,8 +1777,10 @@ export default function AdminDashboardPage() {
                                   className="bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-1.5 text-xs font-medium text-secondary"
                                 >
                                   <option value="dropdown">Dropdown Select</option>
-                                  <option value="pills">Pill Buttons</option>
-                                  <option value="radio">Radio Options</option>
+                                  <option value="pills">Single-Select Pills</option>
+                                  <option value="radio">Radio Options (Single)</option>
+                                  <option value="checkbox">Multi-Select Checkboxes</option>
+                                  <option value="multi-pills">Multi-Select Pills</option>
                                 </select>
                                 <button
                                   type="button"
@@ -2618,15 +2644,41 @@ export default function AdminDashboardPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
-                          Badge / Ribbon
+                          Badge / Ribbon Tag
                         </label>
-                        <input
-                          type="text"
-                          value={templateForm.badge}
-                          onChange={(e) => setTemplateForm({ ...templateForm, badge: e.target.value })}
-                          placeholder="e.g. Bestseller / Popular / New"
-                          className="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
-                        />
+                        <select
+                          value={
+                            ['', 'Bestseller', 'Popular Choice', 'New & Trending', 'Featured Items', 'Premium Quality'].includes(templateForm.badge)
+                              ? templateForm.badge
+                              : 'custom'
+                          }
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'custom') {
+                              setTemplateForm({ ...templateForm, badge: templateForm.badge && !['Bestseller', 'Popular Choice', 'New & Trending', 'Featured Items', 'Premium Quality'].includes(templateForm.badge) ? templateForm.badge : 'Custom Tag' });
+                            } else {
+                              setTemplateForm({ ...templateForm, badge: val });
+                            }
+                          }}
+                          className="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-primary font-medium"
+                        >
+                          <option value="">None (No Badge)</option>
+                          <option value="Bestseller">Bestseller</option>
+                          <option value="Popular Choice">Popular Choice</option>
+                          <option value="New & Trending">New & Trending</option>
+                          <option value="Featured Items">Featured Items</option>
+                          <option value="Premium Quality">Premium Quality</option>
+                          <option value="custom">Custom Tag...</option>
+                        </select>
+                        {(!['', 'Bestseller', 'Popular Choice', 'New & Trending', 'Featured Items', 'Premium Quality'].includes(templateForm.badge) || templateForm.badge === 'custom') && (
+                          <input
+                            type="text"
+                            value={templateForm.badge === 'custom' ? '' : templateForm.badge}
+                            onChange={(e) => setTemplateForm({ ...templateForm, badge: e.target.value })}
+                            placeholder="Enter custom badge text..."
+                            className="mt-2 w-full px-4 py-2 rounded-lg border border-outline-variant bg-surface text-xs focus:outline-none focus:border-primary"
+                          />
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
