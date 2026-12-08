@@ -188,7 +188,7 @@ function AllCategoriesContent() {
                 <span className="text-[#FF4A17]">Graphic Design Catalog.</span>
               </h1>
               <p className="text-slate-600 text-xs sm:text-sm lg:text-base leading-relaxed max-w-xl">
-                Premium graphic design solutions that speak volumes before you even say a word. Choose from 8 specialized categories and over 50+ custom design solutions crafted for excellence.
+                Browse 8 design categories and 50+ custom graphic design services, from logos and brand kits to packaging and signage.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button

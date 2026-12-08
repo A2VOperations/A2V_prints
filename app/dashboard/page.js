@@ -554,7 +554,7 @@ export default function UserDashboardPage() {
           <div>
             <h2 className="text-xl sm:text-2xl font-bold">Need Custom Artwork or Logo Identity?</h2>
             <p className="text-white/80 text-sm mt-1 max-w-xl">
-              Work directly with our design studio professionals to craft print-ready vector artwork tailored for your brand.
+              Work with our design team to create print-ready vector artwork for your brand.
             </p>
           </div>
           <Link

@@ -247,7 +247,7 @@ export default function Hero() {
             {/* Top Pill / Badge */}
             <div ref={badgeRef} className="inline-flex items-center gap-2 sm:gap-3 px-4 py-2 rounded-full bg-white/90 border border-[#e5e7eb] shadow-sm mb-6 sm:mb-8 backdrop-blur-md transition-all hover:shadow-md">
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[linear-gradient(90deg,#F06800_0%,hsla(328,100%,51%,1)_100%)] text-white text-xs font-bold shadow-2xs">✓</span>
-              <span className="text-[#5348e2] font-bold text-xs sm:text-sm tracking-wide">Print Beyond Limits</span>
+              <span className="text-[#5348e2] font-bold text-xs sm:text-sm tracking-wide">Custom Print &amp; Design</span>
               <span className="h-3.5 w-[1px] bg-gray-300 mx-1" />
               <span className="text-gray-500 font-medium text-xs sm:text-sm">Trusted By 50K+ Clients</span>
             </div>
@@ -314,8 +314,8 @@ export default function Hero() {
 
             {/* Description Text */}
             <p ref={descRef} className="text-[#64748b] text-base sm:text-lg md:text-xl max-w-xl mb-8 sm:mb-10 leading-relaxed font-normal text-left">
-              The smartest platform to discover authentic print designs, launch viral
-              campaigns, and scale your brand&apos;s physical presence.
+              Order custom business cards, apparel, banners, and packaging—designed
+              online or printed from your artwork.
             </p>
 
             {/* CTA Buttons */}

@@ -1,23 +1,11 @@
 'use client'
 
-import React, { useState } from 'react'
+import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 export default function Footer() {
   const pathname = usePathname()
-  const [email, setEmail] = useState('')
-  const [subscribed, setSubscribed] = useState(false)
-
-  const handleSubscribe = (e) => {
-    e.preventDefault()
-    if (email && email.includes('@')) {
-      setSubscribed(true)
-      setEmail('')
-    } else {
-      alert('Please enter a valid email address.')
-    }
-  }
 
   const categoryLinks = [
     { name: 'Visiting Cards', href: '/visiting-cards' },
@@ -71,7 +59,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-sm text-slate-400 leading-relaxed mb-6 font-normal">
-              Your premier destination for high-definition custom printing, branding materials, corporate apparel, and promotional signage solutions. Powered by precision digital technology and passionate design.
+              Custom printing, branding materials, corporate apparel, and signage—from visiting cards and packaging to wide-format banners.
             </p>
 
             <div className="flex items-center gap-3">
@@ -215,8 +203,8 @@ export default function Footer() {
       {/* Copyright Bottom Bar */}
       <div className="bg-[#04070c] py-6 text-xs text-slate-500 border-t border-slate-900 relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <p>
-            © {new Date().getFullYear()} A2V Prints & Groups. All rights reserved. Crafted with precision for businesses & creators.
+          <p suppressHydrationWarning>
+            {`© ${new Date().getFullYear()} A2V Prints & Groups. All rights reserved.`}
           </p>
           <div className="flex items-center gap-6">
             <a href="#" className="hover:text-slate-400 transition-colors">Privacy Policy</a>

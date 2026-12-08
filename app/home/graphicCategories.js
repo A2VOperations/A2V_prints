@@ -80,7 +80,7 @@ export default function Categories() {
                             Graphic Design Categories
                         </h2>
                         <p className="text-slate-500 text-sm sm:text-base mt-1.5 font-normal">
-                            Discover customized design services tailored for your business and personal needs
+                            Custom graphic design services for businesses and personal projects
                         </p>
                     </div>
 

@@ -226,7 +226,7 @@ export default function TemplateCategoryClient({ categoryId, initialData }) {
     return {
       ...baseCat,
       name: baseCat.name || matchedService?.title || matchedCategoryDb?.name || categorySlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-      description: baseCat.description || matchedService?.description || matchedCategoryDb?.description || `Browse stunning customizable templates and designs for ${categorySlug.replace(/-/g, ' ')}.`,
+      description: baseCat.description || matchedService?.description || matchedCategoryDb?.description || `Browse customizable templates for ${categorySlug.replace(/-/g, ' ')}.`,
       basePrice: dynamicPricing.basePrice,
       unitPriceText: dynamicPricing.unitPriceText,
       rating: baseCat.rating || '4.8 (1,240)',

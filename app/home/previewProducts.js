@@ -11,14 +11,14 @@ const productDataMap = {
   },
   'banner-poster': {
     title: 'Banners & Posters',
-    subtitle: 'High-impact marketing displays and promotional print materials',
+    subtitle: 'Large-format displays and promotional prints',
     link: '/banner-poster',
     linkText: 'View All Banners',
     products: [],
   },
   'custom-tshirts': {
     title: 'Custom T-Shirts & Apparel',
-    subtitle: 'Premium personalized t-shirts for businesses, events, and everyday wear',
+    subtitle: 'Custom printed t-shirts for teams, events, and everyday wear',
     link: '/custom-tshirts',
     linkText: 'View All T-Shirts',
     products: [],
@@ -31,8 +31,8 @@ const productDataMap = {
     products: [],
   },
   'packaging-labeling': {
-    title: 'Packaging & Labeling Solutions',
-    subtitle: 'Custom boxes, stickers, labels, and packaging to elevate your brand',
+    title: 'Packaging & Labeling',
+    subtitle: 'Custom boxes, stickers, and product labels',
     link: '/packaging-labeling',
     linkText: 'Explore Packaging',
     products: [],
@@ -46,7 +46,7 @@ const productDataMap = {
   },
   'hoodies-jackets': {
     title: 'Custom Hoodies & Winterwear',
-    subtitle: 'Cozy, high-quality custom hoodies, sweatshirts, and corporate jackets',
+    subtitle: 'Custom hoodies, sweatshirts, and team jackets',
     link: '/hoodies-jackets',
     linkText: 'Explore Winterwear',
     products: [],

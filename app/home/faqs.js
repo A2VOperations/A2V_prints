@@ -13,12 +13,12 @@ const faqsData = [
   {
     category: 'Ordering & Design',
     question: 'What services and print categories does A2V Prints offer?',
-    answer: 'We offer end-to-end custom printing and branding solutions, including corporate visiting cards, apparel & t-shirt printing, wide-format flex banners, retail packaging & labels, ceramic mugs, corporate winterwear, and custom logo design packages.'
+    answer: 'We print corporate visiting cards, custom apparel and t-shirts, wide-format flex banners, retail packaging and labels, ceramic mugs, and winterwear, and we also offer custom logo design packages.'
   },
   {
     category: 'Ordering & Design',
     question: 'How does the online design and ordering process work?',
-    answer: 'Simply select your product, configure specifications (like quantity, paper GSM, or fabric type), and choose to either upload your ready-to-print artwork file or customize one of our professional templates using our online design studio.'
+    answer: 'Pick a product, choose your specs (such as quantity, paper GSM, or fabric type), and either upload print-ready artwork or customize a template in our online editor.'
   },
   {
     category: 'Shipping & Delivery',
@@ -28,7 +28,7 @@ const faqsData = [
   {
     category: 'Quality & Pricing',
     question: 'Do you offer bulk discounts or corporate B2B pricing?',
-    answer: 'Yes! We specialize in corporate bulk orders and recurring business print needs. Our volume tiered discounts automatically apply as your order quantity increases. You can also request a custom quote for enterprise orders.'
+    answer: 'Yes. Volume discounts apply automatically as your order quantity increases, and you can request a custom quote for large corporate or recurring orders.'
   },
   {
     category: 'Ordering & Design',
@@ -38,7 +38,7 @@ const faqsData = [
   {
     category: 'Quality & Pricing',
     question: 'What is your quality guarantee and reprint policy?',
-    answer: 'We stand by a 100% satisfaction guarantee. If your order arrives with any printing defect, color mismatch, or physical transit damage, we will reprint and ship a replacement order immediately at zero extra cost to you.'
+    answer: 'If your order arrives with a printing defect, color mismatch, or transit damage, we will reprint and ship a replacement at no extra cost.'
   },
   {
     category: 'Shipping & Delivery',
@@ -71,7 +71,7 @@ export default function HomeFaqs() {
             Frequently Asked Questions
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-normal">
-            Everything you need to know about ordering custom prints, artwork submission guidelines, bulk pricing, and pan-India delivery with A2V Prints.
+            Answers on ordering custom prints, artwork specs, bulk pricing, and delivery across India.
           </p>
         </div>
 

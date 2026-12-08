@@ -188,7 +188,7 @@ export default function CategoryClientView({ category, slug, initialProducts = [
   const title = category ? category.name : formatSlugTitle(slug);
   const description = category
     ? category.description
-    : 'Premium design and printing solutions that speak volumes before you even say a word. Choose from a variety of luxurious options, unique styles, and striking finishes to craft a product that is unmistakably yours.';
+    : 'Choose your size, material, and finish to customize this product for your brand or event.';
 
   const heroImg =
     category?.image ||

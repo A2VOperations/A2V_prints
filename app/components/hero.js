@@ -28,7 +28,7 @@ export default function Hero() {
             {/* Floating Starburst & Script Subtitle */}
             <div className="relative inline-flex items-center gap-3 mb-4">
               <span className="font-serif italic text-[#ff5722] text-lg sm:text-xl md:text-2xl font-semibold tracking-wide drop-shadow-xs">
-                Welcome To Printfix
+                A2V Prints
               </span>
               {/* Animated Floating Starburst from public/hero */}
               <div className="absolute -top-7 sm:-top-8 left-48 sm:left-56 animate-bounce duration-1000">
@@ -48,9 +48,7 @@ export default function Hero() {
 
             {/* Description */}
             <p className="text-[#55605d] text-sm sm:text-base md:text-lg max-w-xl mb-8 sm:mb-10 leading-relaxed font-normal">
-              There are many variations of passages orem psum available but the
-              majority have suffered alteration in some form by injected humour
-              or randomised words which don&apos;t look even.
+              Custom printing and product design for business cards, apparel, mugs, and packaging.
             </p>
 
             {/* CTA Buttons */}

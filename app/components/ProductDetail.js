@@ -1168,12 +1168,12 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
               <div className="space-y-4 animate-fadeIn">
                 {product.description && renderFormattedDescription(product.description)}
                 <p className="leading-relaxed text-slate-600 font-normal">
-                  Our custom prints are the perfect networking and branding tool. Printed on high-quality, durable materials, they offer a professional look and feel that leaves a lasting impression. Choose between matte or glossy finishes to perfectly match your brand&apos;s aesthetic. The crisp printing ensures your text is legible and your colors pop, making every connection count.
+                  Printed on durable stock with sharp text and accurate color. Available in matte or glossy finishes to match your design.
                 </p>
                 <ul className="mt-4 space-y-2.5 text-slate-700 font-medium list-disc pl-5">
                   <li>Standard Size: {effectiveSpecs[2]?.value || '3.5" x 2.0"'}</li>
                   <li>Full-color high resolution printing on front (back optional)</li>
-                  <li>Premium base material designed for durability and executive feel</li>
+                  <li>Thick, durable stock with a clean finish</li>
                 </ul>
               </div>
             )}

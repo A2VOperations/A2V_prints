@@ -190,7 +190,7 @@ function AllCategoriesContent() {
                                 <span className="text-[#FF4A17]">Printing Catalog.</span>
                             </h1>
                             <p className="text-slate-600 text-xs sm:text-sm lg:text-base leading-relaxed max-w-xl">
-                                Premium custom printing solutions that speak volumes before you even say a word. Choose from 8 specialized printing categories and over 60+ custom print solutions crafted for excellence.
+                                Browse 8 printing categories and 60+ custom print options for business cards, apparel, signage, and packaging.
                             </p>
                             <div className="flex flex-wrap items-center gap-3 pt-2">
                                 <Link

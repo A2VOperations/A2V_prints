@@ -82,7 +82,7 @@ export default function TemplateHubClient() {
             Professional Templates for Every <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#CC3B10] to-[#E55B2B]">Business Category</span>
           </h1>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto mt-4">
-            Select a category below or search our thousands of high-definition, customizable design templates ready to print or download immediately.
+            Pick a category or search our customizable templates, ready to edit, download, or print.
           </p>
 
           {/* Global Search Bar */}
