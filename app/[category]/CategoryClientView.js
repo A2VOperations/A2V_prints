@@ -293,7 +293,7 @@ export default function CategoryClientView({ category, slug, initialProducts = [
       </section> */}
 
       {/* Featured Templates Quick Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10">
+      {/* <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10">
         <div className="bg-gradient-to-r from-[#031A30] via-[#0A2D4E] to-[#1E3A8A] rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-slate-700/50 relative overflow-hidden">
           <div className="absolute -right-10 -bottom-10 w-48 h-48 rounded-full bg-[#CC3B10]/20 blur-3xl pointer-events-none" />
           {isGraphicCat ? (
@@ -340,10 +340,10 @@ export default function CategoryClientView({ category, slug, initialProducts = [
             </>
           )}
         </div>
-      </section>
+      </section> */}
 
       {/* Main Content Area: Sidebar Filters & Product Grid */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      <main className="px-4 sm:px-6 lg:px-8 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Left Sidebar: Filters */}
           <aside className="lg:col-span-1">

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import React, { useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 const categories = [
     {
@@ -9,150 +9,193 @@ const categories = [
         name: 'Logo & Identity',
         image: 'https://cdn.dribbble.com/userupload/43836191/file/original-b8a0689eac221e7251b6d3003b9b8d4c.png?resize=1504x1127&vertical=center',
         badge: 'Popular',
-        link: '/logo-identity-design'
+        link: '/logo-identity-design',
     },
     {
         id: 2,
         name: 'Graphic Design',
         image: 'https://cdn.dribbble.com/userupload/42531516/file/original-c1d3716043e3a426e1e1471197fb08c5.jpg?resize=1504x1177&vertical=center',
         badge: 'Trending',
-        link: '/graphic-design'
+        link: '/graphic-design',
     },
     {
         id: 3,
         name: 'Web Design',
         image: 'https://cdn.dribbble.com/userupload/41515672/file/original-d7b0d58ba561acc5f345b261493db68b.png?resize=1504x1128&vertical=center',
         badge: 'High ROI',
-        link: '/web-design'
+        link: '/web-design',
     },
     {
         id: 4,
         name: 'Digital Marketing',
         image: 'https://cdn.dribbble.com/userupload/27119923/file/original-c3c1a4ce8d1792261d73e97127530ec6.png?resize=1504x1128&vertical=center',
         badge: 'New',
-        link: '/digital-marketing'
+        link: '/digital-marketing',
     },
     {
         id: 5,
         name: 'Outdoor & Signage',
         image: 'https://cdn.dribbble.com/userupload/46584152/file/4d07c465cf0084c269ac9af4f8cf234d.jpg?resize=1504x1203&vertical=center',
         badge: 'High Impact',
-        link: '/outdoor-signage'
+        link: '/outdoor-signage',
     },
     {
         id: 6,
         name: 'Print Design',
+        // NOTE: same image as Outdoor & Signage. Swap in a print-specific one.
         image: 'https://cdn.dribbble.com/userupload/46584152/file/4d07c465cf0084c269ac9af4f8cf234d.jpg?resize=1504x1203&vertical=center',
         badge: 'Best Seller',
-        link: '/print-design'
+        link: '/print-design',
     },
     {
         id: 7,
-        name: 'Product & Merchandize',
+        name: 'Product & Merchandise',
         image: 'https://cdn.dribbble.com/userupload/46205579/file/2f3e2f7e3469ad598ba64c4bacc0133a.jpg?resize=1504x1128&vertical=center',
-        link: '/Product-Merchandize'
+        link: '/Product-Merchandize',
     },
     {
         id: 8,
         name: 'Art & Illustration',
         image: 'https://cdn.dribbble.com/userupload/45324630/file/d3979b62cfcf4cf3e4bae37f8e67e578.png?resize=1504x1128&vertical=center',
-        link: '/Art-Illustration'
+        link: '/Art-Illustration',
     },
 ]
 
-export default function Categories() {
-    const scrollRef = useRef(null)
+const focusRing =
+    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5348e2]'
 
-    const scroll = (direction) => {
-        if (scrollRef.current) {
-            const scrollAmount = direction === 'left' ? -350 : 350
-            scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
-        }
+function ArrowButton({ direction, disabled, onClick }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            aria-label={direction === 'left' ? 'Previous services' : 'Next services'}
+            className={`flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-slate-700 transition-colors hover:border-[#5348e2] hover:text-[#5348e2] disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:hover:border-slate-200 disabled:hover:text-slate-300 ${focusRing}`}
+        >
+            <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                {direction === 'left' ? <path d="M10 3L5 8l5 5" /> : <path d="M6 3l5 5-5 5" />}
+            </svg>
+        </button>
+    )
+}
+
+export default function GraphicCategories() {
+    const trackRef = useRef(null)
+    const [canPrev, setCanPrev] = useState(false)
+    const [canNext, setCanNext] = useState(true)
+
+    const updateEdges = useCallback(() => {
+        const el = trackRef.current
+        if (!el) return
+        setCanPrev(el.scrollLeft > 4)
+        setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    }, [])
+
+    useEffect(() => {
+        updateEdges()
+        window.addEventListener('resize', updateEdges)
+        return () => window.removeEventListener('resize', updateEdges)
+    }, [updateEdges])
+
+    const scrollByPage = (dir) => {
+        const el = trackRef.current
+        if (!el) return
+        el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' })
     }
 
     return (
-        <section className="pt-12 sm:pt-16 bg-white relative overflow-hidden border-b border-slate-100">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 group/section relative">
-                {/* Header Row */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
-                    <div>
-                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
-                            Graphic Design Categories
+        <section
+            aria-labelledby="graphic-categories-heading"
+            className="overflow-hidden border-b border-slate-100 bg-white py-14 sm:py-20"
+        >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                {/* Heading + controls */}
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="max-w-2xl">
+                        <h2
+                            id="graphic-categories-heading"
+                            className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
+                        >
+                            What do you need designed?
                         </h2>
-                        <p className="text-slate-500 text-sm sm:text-base mt-1.5 font-normal">
-                            Custom graphic design services for businesses and personal projects
+                        <p className="mt-3 text-base text-slate-600">
+                            Logos to signage, illustration to ads. Choose a service to get started.
                         </p>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                    <div className="flex items-center gap-5">
                         <Link
                             href="/graphics-categories"
-                            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5348e2] hover:text-[#ff5722] transition-colors mr-2"
+                            className={`group inline-flex items-center gap-2 text-sm font-semibold text-[#5348e2] hover:text-orange-600 ${focusRing}`}
                         >
-                            <span>View All Catalog</span>
-                            <span className="font-black">→</span>
+                            View all services
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 16 16"
+                                className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.75"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M3 8h10M9 4l4 4-4 4" />
+                            </svg>
                         </Link>
+                        <div className="hidden items-center gap-2 lg:flex">
+                            <ArrowButton direction="left" disabled={!canPrev} onClick={() => scrollByPage(-1)} />
+                            <ArrowButton direction="right" disabled={!canNext} onClick={() => scrollByPage(1)} />
+                        </div>
                     </div>
                 </div>
 
-                {/* Categories Carousel */}
-                <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
-                    {/* Floating Right Arrow inside Carousel (matching the screenshot exactly) */}
-                    <button
-                        onClick={() => scroll('right')}
-                        aria-label="Next category slide"
-                        className="hidden lg:flex absolute -right-12 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-slate-200 shadow-lg hover:shadow-xl text-slate-700 hover:text-[#5348e2] items-center justify-center transition-all duration-200 transform hover:scale-105 active:scale-95 cursor-pointer"
-                    >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
-                    <button
-                        onClick={() => scroll('left')}
-                        aria-label="Next category slide"
-                        className="hidden lg:flex absolute -left-12 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-slate-200 shadow-lg hover:shadow-xl text-slate-700 hover:text-[#5348e2] items-center justify-center transition-all duration-200 transform hover:scale-105 active:scale-95 cursor-pointer"
-                    >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </button>
-
-                    {/* Scrollable Track */}
-                    <div
-                        ref={scrollRef}
-                        className="flex items-start gap-4 sm:gap-6 overflow-x-auto scroll-smooth pb-6 pt-2 px-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-                    >
-                        {categories.map((cat) => (
-                            <a
-                                key={cat.id}
-                                href={cat.link}
-                                className="group flex flex-col items-start shrink-0 w-[200px] sm:w-[230px] md:w-[280px] h-[240px] text-left transition-transform duration-300 select-none"
-                            >
-                                {/* Square Rounded Image Card */}
-                                <div className="w-full aspect-square rounded-2xl border border-slate-200/80 group-hover:border-[#5348e2]/40 bg-white shadow-xs group-hover:shadow-xl transition-all duration-300 relative flex items-center justify-center overflow-hidden transform group-hover:-translate-y-1">
-                                    {/* Optional Badge */}
-                                    {cat.badge && (
-                                        <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-md bg-[linear-gradient(90deg,#F06800_0%,hsla(328,100%,51%,1)_100%)] text-white text-[10px] font-extrabold tracking-wider uppercase shadow-xs">
-                                            {cat.badge}
-                                        </span>
-                                    )}
-
-                                    {/* Product Cutout Image */}
-                                    <img
-                                        src={cat.image}
-                                        alt={cat.name}
-                                        className="w-full h-full object-cover sm:object-cover rounded-lg relative z-10 transform group-hover:scale-110 group-hover:-translate-y-1 transition-all duration-300 drop-shadow-sm group-hover:drop-shadow-md"
-                                        loading="lazy"
-                                    />
-                                </div>
-
-                                {/* Category Title */}
-                                <h3 className="mt-3 sm:mt-3.5 text-xs sm:text-sm md:text-[15px] font-bold text-slate-800 group-hover:text-[#5348e2] transition-colors duration-200 leading-snug line-clamp-2 px-0.5 pb-1">
+                {/* Track: bleeds to the screen edge on mobile so the next card peeks in */}
+                <div
+                    ref={trackRef}
+                    onScroll={updateEdges}
+                    role="region"
+                    aria-label="Graphic design services"
+                    className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0 [&::-webkit-scrollbar]:hidden"
+                    style={{ scrollPaddingInline: '1rem' }}
+                >
+                    {categories.map((cat) => (
+                        <Link
+                            key={cat.id}
+                            href={cat.link}
+                            className={`group w-[72%] shrink-0 snap-start sm:w-[300px] lg:w-[340px] ${focusRing}`}
+                        >
+                            <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                    src={cat.image}
+                                    alt=""
+                                    loading="lazy"
+                                    draggable={false}
+                                    className="h-full w-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
+                                />
+                            </div>
+                            <div className="mt-3 flex items-start justify-between gap-3">
+                                <h3 className="text-base font-semibold leading-snug text-slate-900 decoration-[#5348e2] decoration-2 underline-offset-4 group-hover:underline">
                                     {cat.name}
                                 </h3>
-                            </a>
-                        ))}
-                    </div>
+                                {cat.badge && (
+                                    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700 ring-1 ring-inset ring-orange-200">
+                                        {cat.badge}
+                                    </span>
+                                )}
+                            </div>
+                        </Link>
+                    ))}
                 </div>
             </div>
         </section>

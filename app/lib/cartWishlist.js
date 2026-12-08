@@ -60,6 +60,30 @@ export function compressImageForStorage(fileOrDataUrl, maxWidth = 600, maxHeight
   })
 }
 
+function pruneLargeDataUrls(value, maxLen = 30000) {
+  if (typeof value === 'string') {
+    if (value.startsWith('data:image') && value.length > maxLen) {
+      return null
+    }
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => pruneLargeDataUrls(item, maxLen))
+  }
+  if (value && typeof value === 'object') {
+    const out = {}
+    for (const [k, v] of Object.entries(value)) {
+      if ((k === 'image' || k === 'previewImage') && typeof v === 'string' && v.startsWith('data:image') && v.length > maxLen) {
+        out[k] = '/home/visiting-cards/card-stack.png'
+      } else {
+        out[k] = pruneLargeDataUrls(v, maxLen)
+      }
+    }
+    return out
+  }
+  return value
+}
+
 function safeSetStorage(key, dataArray) {
   if (typeof window === 'undefined') return false
   try {
@@ -67,23 +91,20 @@ function safeSetStorage(key, dataArray) {
     return true
   } catch (err) {
     console.warn('LocalStorage limit exceeded! Pruning large base64 data URLs to fit local storage quota...', err)
-    const prunedArray = dataArray.map((item) => {
-      const clone = { ...item }
-      if (clone.uploadedImageUrl && typeof clone.uploadedImageUrl === 'string' && clone.uploadedImageUrl.length > 50000) {
-        clone.uploadedImageUrl = null
-      }
-      if (Array.isArray(clone.uploadedImageUrls)) {
-        clone.uploadedImageUrls = clone.uploadedImageUrls.map(url => (url && typeof url === 'string' && url.length > 50000) ? null : url)
-      }
-      if (clone.image && typeof clone.image === 'string' && clone.image.length > 50000 && clone.image.startsWith('data:image')) {
-        clone.image = '/assets/images/placeholder.png'
-      }
-      return clone
-    })
+    const prunedArray = pruneLargeDataUrls(dataArray)
     try {
       localStorage.setItem(key, JSON.stringify(prunedArray))
       return true
     } catch (err2) {
+      // If still over quota (e.g. many accumulated drafts), keep newest items until it fits
+      for (let len = prunedArray.length - 1; len >= 1; len--) {
+        try {
+          localStorage.setItem(key, JSON.stringify(prunedArray.slice(0, len)))
+          return true
+        } catch {
+          // continue trimming oldest items
+        }
+      }
       console.error('Failed to save to localStorage even after pruning:', err2)
       return false
     }

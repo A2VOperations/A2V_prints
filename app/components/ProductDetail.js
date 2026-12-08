@@ -457,7 +457,7 @@ function ProductDetailInner({ category: propCategory, id: propId, initialCategor
 
   return (
     <div className="min-h-screen bg-white py-10 sm:py-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-350 mx-auto px-4 sm:px-6 lg:px-8">
         {/* Back Link */}
         <Link
           href={catInfo.link}

@@ -510,7 +510,7 @@ export default function Megabar() {
                                     : 'border-transparent text-gray-700 hover:text-gray-950 hover:border-gray-300 hover:bg-gray-50/60 font-medium'
                                     }`}
                             >
-                                <span className="text-xs sm:text-[13px] text-center leading-tight whitespace-nowrap">
+                                <span className="text-xs sm:text-[15px] text-center font-bold leading-tight whitespace-nowrap">
                                     {cat.name}
                                 </span>
                             </button>

@@ -26,15 +26,44 @@ const DEFAULT_FRONT_ELEMENTS = [];
 const DEFAULT_BACK_ELEMENTS = [];
 
 const FONT_FAMILIES = [
-  'Fira Sans',
-  'Inter',
-  'Roboto',
-  'Outfit',
-  'Playfair Display',
-  'Montserrat',
-  'Courier New',
-  'Arial'
+  'Poppins', 'Fira Sans', 'Inter', 'Roboto', 'Outfit', 'Montserrat', 'Lato', 'Open Sans',
+  'Oswald', 'Bebas Neue', 'Playfair Display', 'Merriweather', 'Lobster', 'Pacifico',
+  'Dancing Script', 'Noto Sans Devanagari', 'Courier New', 'Arial'
 ];
+
+const LIST_STYLES = [
+  { id: 'bullet', label: '•', title: 'Bullet list' },
+  { id: 'number', label: '1.', title: 'Numbered list' },
+  { id: 'star', label: '*', title: 'Asterisk list' },
+  { id: 'plus', label: '+', title: 'Plus list' },
+  { id: 'dash', label: '—', title: 'Dash list' },
+  { id: 'equals', label: '=', title: 'Equals list' },
+  { id: 'arrow', label: '>', title: 'Arrow list' },
+  { id: 'heart', label: '♥', title: 'Heart list' },
+];
+
+const formatTextWithList = (text = '', listType = 'none') => {
+  if (!listType || listType === 'none') return text;
+  let num = 0;
+  return String(text)
+    .split('\n')
+    .map((line) => {
+      if (!line.trim()) return line;
+      num += 1;
+      if (listType === 'number') return `${num}. ${line}`;
+      const prefixMap = {
+        bullet: '•',
+        star: '*',
+        plus: '+',
+        dash: '—',
+        equals: '=',
+        arrow: '>',
+        heart: '♥',
+      };
+      return `${prefixMap[listType] || '•'} ${line}`;
+    })
+    .join('\n');
+};
 
 const TEMPLATES_LIST = [
   { id: 't-minimal-blue', name: 'Minimal Blue Professional', primaryColor: '#2563EB', bg: '#ffffff', style: 'Corporate' },
@@ -155,6 +184,18 @@ const renderShapeIcon = (shapeType, fill = '#000000') => {
           <polygon points="50,10 68,38 50,90 32,38" fill="white" opacity="0.3" />
         </svg>
       );
+    case 'illust-starburst':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
+          <polygon points="50,2 62,22 84,14 80,38 100,50 80,62 84,86 62,78 50,98 38,78 16,86 20,62 0,50 20,38 16,14 38,22" fill={fill} />
+        </svg>
+      );
+    case 'illust-spark':
+      return (
+        <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
+          <path d="M 50,5 Q 50,50 95,50 Q 50,50 50,95 Q 50,50 5,50 Q 50,50 50,5" fill="none" stroke={fill} strokeWidth="5" />
+        </svg>
+      );
     default:
       return <div style={{ backgroundColor: fill }} className="w-full h-full rounded-lg shadow-sm" />;
   }
@@ -233,6 +274,11 @@ const parseMmDimensions = (str, defaultX = 2, defaultY = 2) => {
   return { x: defaultX, y: defaultY };
 };
 
+const cmykToHex = ({ c = 0, m = 0, y = 0, k = 0 }) => {
+  const conv = (v) => Math.round(255 * (1 - v / 100) * (1 - k / 100)).toString(16).padStart(2, '0');
+  return `#${conv(c)}${conv(m)}${conv(y)}`;
+};
+
 const getBackgroundStyles = (bgValue) => {
   if (!bgValue || bgValue === 'transparent') {
     return {
@@ -284,117 +330,142 @@ const renderDesignPreview = (elements = [], background = '#ffffff', corners = ''
       style={{
         width: `${previewW}px`,
         height: `${previewH}px`,
-        ...getBackgroundStyles(background !== 'transparent' ? background : '#ffffff'),
-        borderRadius: corners.includes('Rounded') ? `${Math.max(12, Math.round(24 * (maxDim / 380)))}px` : '0px',
+        borderRadius: corners.includes('Rounded') ? `${Math.max(10, Math.round(24 * (maxDim / 380)))}px` : '0px',
         boxShadow: maxDim >= 300 ? '0 20px 40px -15px rgba(0,0,0,0.15), 0 0 1px 1px rgba(0,0,0,0.05)' : '0 4px 10px -2px rgba(0,0,0,0.1)'
       }}
-      className={`relative overflow-hidden flex items-center justify-center border border-slate-200/80 transform hover:scale-105 transition-all duration-300 select-none bg-white max-w-[85vw] shrink-0 ${corners.includes('Rounded') ? (maxDim >= 300 ? 'rounded-3xl' : 'rounded-xl') : 'rounded-none'}`}
+      className={`relative overflow-hidden mx-auto border border-slate-200/80 transform hover:scale-[1.02] transition-all duration-300 select-none bg-white max-w-[85vw] shrink-0 ${corners.includes('Rounded') ? (maxDim >= 300 ? 'rounded-3xl' : 'rounded-xl') : 'rounded-none'}`}
     >
-      {elements.length === 0 ? null : (
-        elements.map((el, idx) => {
-          let textShadow = 'none';
-          let bgColor = 'transparent';
-          let padding = '0px';
-          let borderRadius = '0px';
+      <div
+        style={{
+          width: `${mainW}px`,
+          height: `${mainH}px`,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          ...getBackgroundStyles(background !== 'transparent' ? background : '#ffffff'),
+        }}
+      >
+        {elements.length === 0 ? null : (
+          elements.map((el, idx) => {
+            let textShadow = 'none';
+            let bgColor = 'transparent';
+            let padding = '0px';
+            let borderRadius = '0px';
 
-          if (el.effect === 'shadow') {
-            const dist = (el.shadowDistance !== undefined ? el.shadowDistance : 10) * scale;
-            const angleRad = ((el.shadowAngle !== undefined ? el.shadowAngle : 35) * Math.PI) / 180;
-            const offsetX = Math.round(dist * Math.cos(angleRad));
-            const offsetY = Math.round(dist * Math.sin(angleRad));
-            const blur = (el.shadowBlur !== undefined ? el.shadowBlur : 10) * scale;
-            const opacity = (el.shadowOpacity !== undefined ? el.shadowOpacity : 40) / 100;
-            const hex = el.shadowColor || '#000000';
-            const r = parseInt(hex.slice(1, 3) || '00', 16);
-            const g = parseInt(hex.slice(3, 5) || '00', 16);
-            const b = parseInt(hex.slice(5, 7) || '00', 16);
-            textShadow = `${offsetX}px ${offsetY}px ${blur}px rgba(${r}, ${g}, ${b}, ${opacity})`;
-          } else if (el.effect === 'highlight') {
-            const hex = el.highlightColor || '#dbeafe';
-            const opacity = (el.highlightOpacity !== undefined ? el.highlightOpacity : 80) / 100;
-            const r = parseInt(hex.slice(1, 3) || 'db', 16);
-            const g = parseInt(hex.slice(3, 5) || 'ea', 16);
-            const b = parseInt(hex.slice(5, 7) || 'fe', 16);
-            bgColor = `rgba(${r}, ${g}, ${b}, ${opacity})`;
-            padding = `${2 * scale}px ${6 * scale}px`;
-            borderRadius = `${4 * scale}px`;
-          } else if (el.effect === 'glitch') {
-            const offset = (el.effectIntensity !== undefined ? el.effectIntensity : 4) * scale;
-            textShadow = `-${offset}px 0px 0px #06b6d4, ${offset}px 0px 0px #ec4899`;
-          } else if (el.effect === 'echo') {
-            const intensity = (el.effectIntensity !== undefined ? el.effectIntensity : 4) * scale;
-            textShadow = `${intensity}px ${intensity}px 0px rgba(0,0,0,0.35), ${intensity * 2}px ${intensity * 2}px 0px rgba(0,0,0,0.2), ${intensity * 3}px ${intensity * 3}px 0px rgba(0,0,0,0.1)`;
-          }
+            if (el.effect === 'shadow') {
+              const dist = el.shadowDistance !== undefined ? el.shadowDistance : 10;
+              const angleRad = ((el.shadowAngle !== undefined ? el.shadowAngle : 35) * Math.PI) / 180;
+              const offsetX = Math.round(dist * Math.cos(angleRad));
+              const offsetY = Math.round(dist * Math.sin(angleRad));
+              const blur = el.shadowBlur !== undefined ? el.shadowBlur : 10;
+              const opacity = (el.shadowOpacity !== undefined ? el.shadowOpacity : 40) / 100;
+              const hex = el.shadowColor || '#000000';
+              const r = parseInt(hex.slice(1, 3) || '00', 16);
+              const g = parseInt(hex.slice(3, 5) || '00', 16);
+              const b = parseInt(hex.slice(5, 7) || '00', 16);
+              textShadow = `${offsetX}px ${offsetY}px ${blur}px rgba(${r}, ${g}, ${b}, ${opacity})`;
+            } else if (el.effect === 'highlight') {
+              const hex = el.highlightColor || '#ffffff';
+              const opacity = (el.highlightOpacity !== undefined ? el.highlightOpacity : 100) / 100;
+              const r = parseInt(hex.slice(1, 3) || 'ff', 16);
+              const g = parseInt(hex.slice(3, 5) || 'ff', 16);
+              const b = parseInt(hex.slice(5, 7) || 'ff', 16);
+              bgColor = `rgba(${r}, ${g}, ${b}, ${opacity})`;
+              const spread = el.highlightSpread !== undefined ? el.highlightSpread : 12;
+              padding = `${Math.max(2, Math.round(spread * 0.4))}px ${spread}px`;
+              borderRadius = `${el.highlightRadius !== undefined ? el.highlightRadius : 999}px`;
+            } else if (el.effect === 'glitch') {
+              const offset = el.effectIntensity !== undefined ? el.effectIntensity : 4;
+              textShadow = `-${offset}px 0px 0px #06b6d4, ${offset}px 0px 0px #ec4899`;
+            } else if (el.effect === 'echo') {
+              const intensity = el.effectIntensity !== undefined ? el.effectIntensity : 4;
+              textShadow = `${intensity}px ${intensity}px 0px rgba(0,0,0,0.35), ${intensity * 2}px ${intensity * 2}px 0px rgba(0,0,0,0.2), ${intensity * 3}px ${intensity * 3}px 0px rgba(0,0,0,0.1)`;
+            }
 
-          const isCurved = el.textShape === 'curve';
+            const isCurved = el.textShape === 'curve';
 
-          return (
-            <div
-              key={`preview-el-${el.id || idx}`}
-              style={{
-                position: 'absolute',
-                left: `${(el.x || 0) * scale}px`,
-                top: `${(el.y || 0) * scale}px`,
-                width: el.width ? `${el.width * scale}px` : 'auto',
-                height: el.height ? `${el.height * scale}px` : 'auto',
-                zIndex: el.zIndex || 10
-              }}
-              className="pointer-events-none break-words leading-tight select-none"
-            >
-              {el.type === 'image' ? (
-                <img src={el.url} alt={el.label || 'Image'} className="w-full h-full object-contain rounded-md" />
-              ) : el.type === 'svg' ? (
-                <div dangerouslySetInnerHTML={{ __html: el.svgContent || '' }} className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full" />
-              ) : el.type === 'text' ? (
-                <div
-                  style={{
-                    fontSize: el.fontSize ? `${Math.max(6, el.fontSize * scale)}px` : '10px',
-                    fontFamily: el.fontFamily || 'Fira Sans',
-                    color: el.color || '#0f172a',
-                    fontWeight: el.bold ? 'bold' : 'normal',
-                    fontStyle: el.italic ? 'italic' : 'normal',
-                    textDecoration: el.underline ? 'underline' : 'none',
-                    textAlign: el.align || 'left',
-                    textTransform: el.textCase || 'none',
-                    textShadow: textShadow,
-                    backgroundColor: bgColor,
-                    padding: padding,
-                    borderRadius: borderRadius,
-                    lineHeight: 1.25,
-                    whiteSpace: 'pre-wrap',
-                    transform: isCurved ? `perspective(400px) rotateX(${el.curveRadius !== undefined ? el.curveRadius : 30}deg)` : 'none'
-                  }}
-                  className="w-full wrap-break-word transition-all"
-                >
-                  {isCurved ? (
-                    <svg viewBox="0 0 300 120" className="w-full h-auto overflow-visible">
-                      <path id={`preview-curve-${el.id || idx}`} d="M 10,90 Q 150,-20 290,90" fill="transparent" />
-                      <text fill={el.color || '#0f172a'} style={{ fontSize: `${Math.max(6, (el.fontSize || 16) * scale)}px`, fontFamily: el.fontFamily || 'Fira Sans', fontWeight: el.bold ? 'bold' : 'normal', textTransform: el.textCase || 'none', textShadow: textShadow }}>
-                        <textPath href={`#preview-curve-${el.id || idx}`} startOffset="50%" textAnchor="middle">
-                          {el.text || 'Curve Text'}
-                        </textPath>
-                      </text>
-                    </svg>
-                  ) : (
-                    el.text || 'Text Field'
-                  )}
-                </div>
-              ) : el.shapeType === 'placeholder' ? (
-                <div
-                  style={{ backgroundColor: el.fill || '#e2e8f0', color: el.color || '#64748b', fontSize: `${Math.max(6, (el.fontSize || 14) * scale)}px` }}
-                  className="w-full h-full rounded-xl flex items-center justify-center text-center font-bold p-2 whitespace-pre-line shadow-inner border border-slate-300/60"
-                >
-                  {el.text || 'Placeholder'}
-                </div>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">
-                  {renderShapeIcon(el.shapeType, el.fill || '#000000')}
-                </div>
-              )}
-            </div>
-          );
-        })
-      )}
+            return (
+              <div
+                key={`preview-el-${el.id || idx}`}
+                style={{
+                  position: 'absolute',
+                  left: `${el.x || 0}px`,
+                  top: `${el.y || 0}px`,
+                  width: el.width ? `${el.width}px` : 'auto',
+                  height: el.height ? `${el.height}px` : 'auto',
+                  zIndex: el.zIndex || 10,
+                  transform: `rotate(${el.rotation || 0}deg) scaleX(${el.flipX ? -1 : 1})`,
+                  opacity: (el.opacity ?? 100) / 100,
+                }}
+                className="p-1 pointer-events-none break-words leading-tight select-none"
+              >
+                {el.type === 'image' ? (
+                  <img src={el.url} alt={el.label || 'Image'} className="w-full h-full object-contain rounded-md" />
+                ) : el.type === 'svg' ? (
+                  <div dangerouslySetInnerHTML={{ __html: el.svgContent || '' }} className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full" />
+                ) : el.type === 'text' ? (
+                  <div
+                    style={{
+                      fontSize: el.fontSize ? `${el.fontSize}px` : '16px',
+                      fontFamily: el.fontFamily || 'Fira Sans',
+                      color: el.color || '#0f172a',
+                      fontWeight: el.bold ? 'bold' : 'normal',
+                      fontStyle: el.italic ? 'italic' : 'normal',
+                      textDecoration: el.underline ? 'underline' : 'none',
+                      textAlign: el.align || 'left',
+                      textTransform: el.textCase || 'none',
+                      textShadow: textShadow,
+                      lineHeight: el.lineHeight || 1.25,
+                      letterSpacing: el.letterSpacing ? `${el.letterSpacing}px` : 'normal',
+                      whiteSpace: 'pre-wrap',
+                      transform: isCurved ? `perspective(400px) rotateX(${el.curveRadius !== undefined ? el.curveRadius : 30}deg)` : 'none'
+                    }}
+                    className="w-full wrap-break-word transition-all"
+                  >
+                    {isCurved ? (
+                      <svg viewBox="0 0 300 120" className="w-full h-auto overflow-visible">
+                        <path id={`preview-curve-${el.id || idx}`} d="M 10,90 Q 150,-20 290,90" fill="transparent" />
+                        <text fill={el.color || '#0f172a'} style={{ fontSize: `${el.fontSize || 16}px`, fontFamily: el.fontFamily || 'Fira Sans', fontWeight: el.bold ? 'bold' : 'normal', textTransform: el.textCase || 'none', textShadow: textShadow }}>
+                          <textPath href={`#preview-curve-${el.id || idx}`} startOffset="50%" textAnchor="middle">
+                            {el.text || 'Curve Text'}
+                          </textPath>
+                        </text>
+                      </svg>
+                    ) : el.effect === 'highlight' ? (
+                      <span
+                        style={{
+                          backgroundColor: bgColor,
+                          padding: padding,
+                          borderRadius: borderRadius,
+                          display: 'inline-block',
+                          boxDecorationBreak: 'clone',
+                        }}
+                      >
+                        {formatTextWithList(el.text || 'Text Field', el.listType)}
+                      </span>
+                    ) : (
+                      formatTextWithList(el.text || 'Text Field', el.listType)
+                    )}
+                  </div>
+                ) : el.shapeType === 'placeholder' ? (
+                  <div
+                    style={{ backgroundColor: el.fill || '#e2e8f0', color: el.color || '#64748b', fontSize: `${el.fontSize || 14}px` }}
+                    className="w-full h-full rounded-xl flex items-center justify-center text-center font-bold p-2 whitespace-pre-line shadow-inner border border-slate-300/60"
+                  >
+                    {el.text || 'Placeholder'}
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">
+                    {renderShapeIcon(el.shapeType, el.fill || '#000000')}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 };
@@ -408,7 +479,7 @@ function StudioEditorContent() {
   // Active state
   const [activeSide, setActiveSide] = useState('Front'); // 'Front' | 'Back'
   const [activeTab, setActiveTab] = useState('Text'); // 'Product options' | 'Text' | 'Uploads' | 'Graphics' | 'Background' | 'Template' | 'Template color' | 'More'
-  const [zoomLevel, setZoomLevel] = useState(100); // 75 | 100 | 125 | 150
+  const [zoomLevel, setZoomLevel] = useState(175); // 50 - 200 (default 175%)
   const [showSafetyArea, setShowSafetyArea] = useState(true);
   const [showBleed, setShowBleed] = useState(true);
   const [fullDesignSizeStr, setFullDesignSizeStr] = useState('W: 93.00 mm X H: 56.00 mm');
@@ -615,9 +686,13 @@ function StudioEditorContent() {
 
   // Selected element & uploaded images
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [editingTextId, setEditingTextId] = useState(null);
   const dragStartPos = useRef({ x: 0, y: 0 });
   const [showFormatMenu, setShowFormatMenu] = useState(false);
+  const [showListMenu, setShowListMenu] = useState(false);
+  const [showLayerMenu, setShowLayerMenu] = useState(false);
+  const [showLayersPanel, setShowLayersPanel] = useState(false);
   const [uploadedImages, setUploadedImages] = useState([]);
   const [graphicsSearch, setGraphicsSearch] = useState('');
   const [graphicsCategory, setGraphicsCategory] = useState(null);
@@ -636,6 +711,7 @@ function StudioEditorContent() {
 
   const [recentColors, setRecentColors] = useState(['#751fb8', '#000000']);
   const [bgTab, setBgTab] = useState('Swatches');
+  const [cmyk, setCmyk] = useState({ c: 65, m: 80, y: 0, k: 0 });
   const [gradientType, setGradientType] = useState('linear');
   const [gradientAngle, setGradientAngle] = useState(135);
   const [gradientColor1, setGradientColor1] = useState('#0070e0');
@@ -730,6 +806,17 @@ function StudioEditorContent() {
   const [resizingEl, setResizingEl] = useState(null);
   const [resizeStart, setResizeStart] = useState({ x: 0, y: 0, w: 0, h: 0, aspectRatio: null });
   const canvasRef = useRef(null);
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    const id = 'a2v-studio-fonts';
+    if (document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;700&family=Inter:wght@400;700&family=Roboto:wght@400;700&family=Outfit:wght@400;700&family=Poppins:wght@400;700&family=Montserrat:wght@400;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;700&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=Merriweather:wght@400;700&family=Dancing+Script:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Bebas+Neue&family=Lobster&family=Pacifico&display=swap';
+    document.head.appendChild(link);
+  }, []);
 
   // Read URL query parameters to pre-fill elements if navigated from templates
   useEffect(() => {
@@ -922,7 +1009,6 @@ function StudioEditorContent() {
           if (draft.frontBackground) setFrontBackground(draft.frontBackground);
           if (draft.backBackground) setBackBackground(draft.backBackground);
           if (draft.productOptions) setProductOptions(draft.productOptions);
-          if (draft.isBackCustomized !== undefined) setIsBackCustomized(draft.isBackCustomized);
         }
       }).catch(() => { });
     }
@@ -976,8 +1062,9 @@ function StudioEditorContent() {
 
   const handleBackgroundChange = (hex) => {
     setCurrentBackground(hex);
-    if (hex && typeof hex === 'string' && !hex.startsWith('http') && !hex.startsWith('/') && !hex.startsWith('data:image') && !hex.startsWith('blob:') && !hex.startsWith('url(') && hex !== '#ffffff' && hex !== 'transparent' && !(Array.isArray(recentColors) && recentColors.includes(hex.toLowerCase()))) {
-      setRecentColors(prev => [hex.toLowerCase(), ...(Array.isArray(prev) ? prev.slice(0, 5) : [])]);
+    if (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) && hex.toLowerCase() !== '#ffffff') {
+      const lower = hex.toLowerCase();
+      setRecentColors(prev => [lower, ...(Array.isArray(prev) ? prev.filter(c => c !== lower).slice(0, 5) : [])]);
     }
   };
 
@@ -1040,43 +1127,56 @@ function StudioEditorContent() {
   const doubleSidedPrice = (frontPrice * 1.5) + qualityModifier + styleModifier + customModifiers;
   const calculatedFinalPrice = totalPrice + qualityModifier + styleModifier + customModifiers;
 
-  // Save snapshot for undo/redo
-  const saveToHistory = () => {
-    const snapshot = {
+  // ---- Undo / Redo (auto-recorded, debounced) ----
+  const historyRef = useRef([]);
+  const historyIndexRef = useRef(-1);
+  const historyTimerRef = useRef(null);
+
+  const pushHistorySnapshot = () => {
+    const snap = {
       frontElements: JSON.parse(JSON.stringify(frontElements)),
       backElements: JSON.parse(JSON.stringify(backElements)),
       frontBackground,
       backBackground
     };
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push(snapshot);
-    if (newHistory.length > 20) newHistory.shift();
-    setHistory(newHistory);
-    setHistoryIndex(newHistory.length - 1);
+    const cur = historyRef.current[historyIndexRef.current];
+    if (cur && JSON.stringify(cur) === JSON.stringify(snap)) return;
+    const next = historyRef.current.slice(0, historyIndexRef.current + 1);
+    next.push(snap);
+    if (next.length > 50) next.shift();
+    historyRef.current = next;
+    historyIndexRef.current = next.length - 1;
+    setHistory(next);
+    setHistoryIndex(next.length - 1);
+  };
+
+  useEffect(() => {
+    clearTimeout(historyTimerRef.current);
+    historyTimerRef.current = setTimeout(pushHistorySnapshot, 400);
+    return () => clearTimeout(historyTimerRef.current);
+  }, [frontElements, backElements, frontBackground, backBackground]);
+
+  const saveToHistory = () => { };
+
+  const applyHistorySnapshot = (idx) => {
+    const snap = historyRef.current[idx];
+    if (!snap) return;
+    historyIndexRef.current = idx;
+    setFrontElements(JSON.parse(JSON.stringify(snap.frontElements)));
+    setBackElements(JSON.parse(JSON.stringify(snap.backElements)));
+    setFrontBackground(snap.frontBackground);
+    setBackBackground(snap.backBackground);
+    setHistoryIndex(idx);
   };
 
   const handleUndo = () => {
-    if (historyIndex > 0) {
-      const nextIndex = historyIndex - 1;
-      const snap = history[nextIndex];
-      setFrontElements(snap.frontElements);
-      setBackElements(snap.backElements);
-      setFrontBackground(snap.frontBackground);
-      setBackBackground(snap.backBackground);
-      setHistoryIndex(nextIndex);
-    }
+    clearTimeout(historyTimerRef.current);
+    pushHistorySnapshot();
+    if (historyIndexRef.current > 0) applyHistorySnapshot(historyIndexRef.current - 1);
   };
 
   const handleRedo = () => {
-    if (historyIndex < history.length - 1) {
-      const nextIndex = historyIndex + 1;
-      const snap = history[nextIndex];
-      setFrontElements(snap.frontElements);
-      setBackElements(snap.backElements);
-      setFrontBackground(snap.frontBackground);
-      setBackBackground(snap.backBackground);
-      setHistoryIndex(nextIndex);
-    }
+    if (historyIndexRef.current < historyRef.current.length - 1) applyHistorySnapshot(historyIndexRef.current + 1);
   };
 
   // Update a property of the selected element
@@ -1120,7 +1220,31 @@ function StudioEditorContent() {
   const handleDeleteElement = (id) => {
     setCurrentElements(prev => prev.filter(el => el.id !== id));
     if (selectedId === id) setSelectedId(null);
+    setSelectedIds(prev => prev.filter(x => x !== id));
     if (editingTextId === id) setEditingTextId(null);
+  };
+
+  // Group / Ungroup selected elements
+  const handleGroupSelected = () => {
+    if (selectedIds.length < 2) return;
+    const gid = `grp-${Date.now()}`;
+    setCurrentElements(prev =>
+      prev.map(el => (selectedIds.includes(el.id) ? { ...el, groupId: gid } : el))
+    );
+    setToastMessage(`Grouped ${selectedIds.length} items`);
+    setTimeout(() => setToastMessage(''), 2000);
+  };
+
+  const handleUngroupSelected = () => {
+    const primary = currentElements.find(el => el.id === selectedId);
+    const gid = primary?.groupId;
+    if (!gid) return;
+    setCurrentElements(prev =>
+      prev.map(el => (el.groupId === gid ? { ...el, groupId: undefined } : el))
+    );
+    setSelectedIds(selectedId ? [selectedId] : []);
+    setToastMessage('Group ungrouped');
+    setTimeout(() => setToastMessage(''), 2000);
   };
 
   // Duplicate element
@@ -1138,6 +1262,26 @@ function StudioEditorContent() {
     if (editingTextId === el.id) {
       return; // Do not initiate dragging while typing inside the inline textarea
     }
+    if (e.shiftKey) {
+      setSelectedId(el.id);
+      setSelectedIds(prev => {
+        const base = prev.length > 0 ? prev : (selectedId ? [selectedId] : []);
+        return base.includes(el.id) ? base.filter(id => id !== el.id) : [...base, el.id];
+      });
+      return;
+    }
+    const groupMembers = el.groupId
+      ? currentElements.filter(item => item.groupId === el.groupId).map(item => item.id)
+      : null;
+    if (groupMembers && groupMembers.length > 1) {
+      setSelectedIds(groupMembers);
+    } else if (!selectedIds.includes(el.id)) {
+      setSelectedIds([el.id]);
+    }
+    if (el.locked) {
+      setSelectedId(el.id);
+      return;
+    }
     setSelectedId(el.id);
     setDraggingEl(el.id);
     dragStartPos.current = { x: e.clientX, y: e.clientY };
@@ -1151,16 +1295,22 @@ function StudioEditorContent() {
     }
   };
 
-  const handleResizeMouseDown = (e, el) => {
+  const handleResizeMouseDown = (e, el, corner = 'br') => {
     e.stopPropagation();
+    if (el.locked) return;
+    const dom = document.getElementById(el.id);
+    const w = el.width || dom?.offsetWidth || 100;
+    const h = el.height || dom?.offsetHeight || 100;
     setResizingEl(el.id);
-    const aspect = el.aspectRatio || ((el.width || 100) / (el.height || 100));
     setResizeStart({
       x: e.clientX,
       y: e.clientY,
-      w: el.width || 100,
-      h: el.height || 100,
-      aspectRatio: el.type === 'image' ? aspect : null
+      w,
+      h,
+      elX: el.x,
+      elY: el.y,
+      corner,
+      aspectRatio: el.type === 'image' ? (el.aspectRatio || (w / h)) : null
     });
   };
 
@@ -1169,16 +1319,21 @@ function StudioEditorContent() {
       const scale = zoomLevel / 100;
       const deltaX = (e.clientX - resizeStart.x) / scale;
       const deltaY = (e.clientY - resizeStart.y) / scale;
+      const corner = resizeStart.corner || 'br';
+      const dirX = corner.includes('l') ? -1 : 1;
+      const dirY = corner.includes('t') ? -1 : 1;
 
-      let newW = Math.max(20, resizeStart.w + deltaX);
-      let newH = Math.max(20, resizeStart.h + deltaY);
+      let newW = Math.max(20, resizeStart.w + deltaX * dirX);
+      let newH = Math.max(20, resizeStart.h + deltaY * dirY);
+      if (resizeStart.aspectRatio) newH = Math.round(newW / resizeStart.aspectRatio);
 
-      if (resizeStart.aspectRatio) {
-        newH = Math.round(newW / resizeStart.aspectRatio);
-      }
+      const newX = corner.includes('l') ? resizeStart.elX + (resizeStart.w - newW) : resizeStart.elX;
+      const newY = corner.includes('t') ? resizeStart.elY + (resizeStart.h - newH) : resizeStart.elY;
 
       setCurrentElements(prev =>
-        prev.map(el => (el.id === resizingEl ? { ...el, width: Math.round(newW), height: Math.round(newH) } : el))
+        prev.map(el => (el.id === resizingEl
+          ? { ...el, width: Math.round(newW), height: Math.round(newH), x: Math.round(newX), y: Math.round(newY) }
+          : el))
       );
       return;
     }
@@ -1189,9 +1344,11 @@ function StudioEditorContent() {
     let newX = (e.clientX - canvasRect.left) / scale - dragOffset.x;
     let newY = (e.clientY - canvasRect.top) / scale - dragOffset.y;
 
-    // Constrain inside card boundary (approx 620x350)
-    newX = Math.max(-50, Math.min(newX, 600));
-    newY = Math.max(-50, Math.min(newY, 330));
+    // Constrain inside dynamic card boundary
+    const boundW = canvasRef.current.clientWidth || 620;
+    const boundH = canvasRef.current.clientHeight || 350;
+    newX = Math.max(-50, Math.min(newX, boundW - 20));
+    newY = Math.max(-50, Math.min(newY, boundH - 20));
 
     // Calculate smart alignment / snap guide lines
     const draggedDom = document.getElementById(draggingEl);
@@ -1306,9 +1463,24 @@ function StudioEditorContent() {
     }
     setActiveGuides(newGuides);
 
-    setCurrentElements(prev =>
-      prev.map(el => (el.id === draggingEl ? { ...el, x: Math.round(newX), y: Math.round(newY) } : el))
-    );
+    setCurrentElements(prev => {
+      const target = prev.find(el => el.id === draggingEl);
+      if (!target) return prev;
+      const dx = Math.round(newX) - target.x;
+      const dy = Math.round(newY) - target.y;
+      const moveSet = new Set(
+        selectedIds.includes(draggingEl)
+          ? selectedIds
+          : target.groupId
+          ? prev.filter(item => item.groupId === target.groupId).map(item => item.id)
+          : [draggingEl]
+      );
+      return prev.map(el =>
+        moveSet.has(el.id) && !el.locked
+          ? { ...el, x: el.x + dx, y: el.y + dy }
+          : el
+      );
+    });
   };
 
   const handleMouseUpOnCanvas = () => {
@@ -1337,6 +1509,91 @@ function StudioEditorContent() {
       })
     );
   };
+
+  const alignToPage = (id, mode) => {
+    const dom = document.getElementById(id);
+    const cv = canvasRef.current;
+    if (!dom || !cv) return;
+    const cW = cv.clientWidth, cH = cv.clientHeight;
+    const w = dom.offsetWidth, h = dom.offsetHeight;
+    const pos = {
+      left: { x: 0 },
+      center: { x: Math.round((cW - w) / 2) },
+      right: { x: Math.round(cW - w) },
+      top: { y: 0 },
+      middle: { y: Math.round((cH - h) / 2) },
+      bottom: { y: Math.round(cH - h) }
+    }[mode];
+    if (!pos) return;
+    setCurrentElements(prev => prev.map(el => (el.id === id ? { ...el, ...pos } : el)));
+  };
+
+  const moveLayer = (id, mode) => {
+    setCurrentElements(prev => {
+      const i = prev.findIndex(e => e.id === id);
+      if (i < 0) return prev;
+      const arr = [...prev];
+      const [item] = arr.splice(i, 1);
+      const j = mode === 'front' ? arr.length
+        : mode === 'back' ? 0
+        : mode === 'forward' ? Math.min(arr.length, i + 1)
+        : Math.max(0, i - 1);
+      arr.splice(j, 0, item);
+      return arr;
+    });
+  };
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (e.altKey && e.key === '1') { e.preventDefault(); setShowLayersPanel(p => !p); return; }
+      if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? handleRedo() : handleUndo(); return; }
+      if (mod && key === 'y') { e.preventDefault(); handleRedo(); return; }
+      if (!selectedId) return;
+      const el = currentElements.find(i => i.id === selectedId);
+      if (!el) return;
+
+      if (mod && e.key === ']') { e.preventDefault(); moveLayer(el.id, e.altKey ? 'front' : 'forward'); return; }
+      if (mod && e.key === '[') { e.preventDefault(); moveLayer(el.id, e.altKey ? 'back' : 'backward'); return; }
+      if (mod && key === 'g') { e.preventDefault(); e.shiftKey ? handleUngroupSelected() : handleGroupSelected(); return; }
+      if (e.altKey && e.shiftKey && key === 'l') { e.preventDefault(); updateSelectedProperty('locked', !el.locked); return; }
+
+      if (e.key === 'Escape') { setSelectedId(null); setSelectedIds([]); setEditingTextId(null); return; }
+      if (mod && key === 'd') { e.preventDefault(); handleDuplicateElement(el); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        if (!el.locked) handleDeleteElement(el.id);
+        return;
+      }
+      const step = e.shiftKey ? 10 : 1;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (moves[e.key] && !el.locked) {
+        e.preventDefault();
+        const [dx, dy] = moves[e.key];
+        setCurrentElements(prev => prev.map(i => (i.id === el.id ? { ...i, x: i.x + dx, y: i.y + dy } : i)));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const fitToScreen = () => {
+    const m = mainRef.current;
+    const c = canvasRef.current;
+    if (!m || !c || !c.clientWidth || !c.clientHeight) return;
+    const z = Math.floor(Math.min((m.clientWidth - 96) / c.clientWidth, (m.clientHeight - 170) / c.clientHeight) * 100);
+    setZoomLevel(Math.max(50, Math.min(200, z)));
+  };
+
+  useEffect(() => {
+    const t = setTimeout(fitToScreen, 200);
+    return () => clearTimeout(t);
+  }, [productOptions.orientation, searchParams]);
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F2F4F7] text-slate-800 select-none font-sans relative">
@@ -1444,65 +1701,17 @@ function StudioEditorContent() {
                     } else {
                       // Create a rich professional back template layout
                       const companyName = frontElements.find(e => e.type === 'text' && (e.text?.toLowerCase().includes('company') || e.text?.toLowerCase().includes('inc') || e.text?.toLowerCase().includes('ltd') || e.fontSize > 16))?.text || 'YOUR BRAND / COMPANY';
+                      const cW = canvasRef.current?.clientWidth || 620;
+                      const cH = canvasRef.current?.clientHeight || 350;
+                      const padX = Math.round(cW * 0.08);
+                      const innerW = cW - padX * 2;
+                      const stamp = Date.now();
                       const defaultBackLayout = [
-                        {
-                          id: `txt_back_title_${Date.now()}`,
-                          type: 'text',
-                          text: companyName,
-                          x: 150,
-                          y: 40,
-                          fontSize: 18,
-                          fontFamily: 'Inter',
-                          color: '#0f172a',
-                          align: 'center',
-                          fontWeight: 'bold'
-                        },
-                        {
-                          id: `txt_back_tagline_${Date.now()}`,
-                          type: 'text',
-                          text: 'Premium Print & Design Solutions',
-                          x: 150,
-                          y: 65,
-                          fontSize: 10,
-                          fontFamily: 'Inter',
-                          color: '#64748b',
-                          align: 'center',
-                          fontWeight: 'normal'
-                        },
-                        {
-                          id: `line_back_divider_${Date.now()}`,
-                          type: 'shape',
-                          shapeType: 'line',
-                          x: 50,
-                          y: 85,
-                          width: 200,
-                          height: 2,
-                          fill: '#38bdf8'
-                        },
-                        {
-                          id: `txt_back_services_${Date.now()}`,
-                          type: 'text',
-                          text: '• Professional Services & Consultation\n• High Quality Print & Quick Delivery',
-                          x: 50,
-                          y: 100,
-                          fontSize: 10,
-                          fontFamily: 'Inter',
-                          color: '#334155',
-                          align: 'left',
-                          fontWeight: 'normal'
-                        },
-                        {
-                          id: `txt_back_contact_${Date.now()}`,
-                          type: 'text',
-                          text: '🌐 www.yourbrand.com | ✉ info@yourbrand.com',
-                          x: 150,
-                          y: 145,
-                          fontSize: 9,
-                          fontFamily: 'Inter',
-                          color: '#475569',
-                          align: 'center',
-                          fontWeight: 'semibold'
-                        }
+                        { id: `txt_back_title_${stamp}`, type: 'text', text: companyName, x: padX, y: Math.round(cH * 0.14), width: innerW, fontSize: 22, fontFamily: 'Inter', color: '#0f172a', align: 'center', bold: true },
+                        { id: `txt_back_tagline_${stamp}`, type: 'text', text: 'Premium Print & Design Solutions', x: padX, y: Math.round(cH * 0.27), width: innerW, fontSize: 12, fontFamily: 'Inter', color: '#64748b', align: 'center' },
+                        { id: `line_back_divider_${stamp}`, type: 'shape', shapeType: 'square', x: Math.round(cW * 0.3), y: Math.round(cH * 0.38), width: Math.round(cW * 0.4), height: 10, fill: '#38bdf8' },
+                        { id: `txt_back_services_${stamp}`, type: 'text', text: '• Professional Services & Consultation\n• High Quality Print & Quick Delivery', x: padX, y: Math.round(cH * 0.47), width: innerW, fontSize: 12, fontFamily: 'Inter', color: '#334155', align: 'center' },
+                        { id: `txt_back_contact_${stamp}`, type: 'text', text: '🌐 www.yourbrand.com | ✉ info@yourbrand.com', x: padX, y: Math.round(cH * 0.78), width: innerW, fontSize: 11, fontFamily: 'Inter', color: '#475569', align: 'center', bold: true }
                       ];
                       setBackElements(defaultBackLayout);
                       if (frontBackground && frontBackground !== 'transparent') {
@@ -1935,19 +2144,98 @@ function StudioEditorContent() {
                       </div>
                     )}
 
-                    {/* Conditional Settings: HIGHLIGHT */}
+                    {/* Conditional Settings: HIGHLIGHT / PILL BACKGROUND */}
                     {selectedElement?.effect === 'highlight' && (
-                      <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 space-y-4">
+                      <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 space-y-3.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-700">Highlight color</span>
-                          <div className="relative w-6 h-6 rounded-full overflow-hidden border border-slate-300 shadow-2xs cursor-pointer">
-                            <input
-                              type="color"
-                              value={selectedElement.highlightColor || '#dbeafe'}
-                              onChange={(e) => updateSelectedProperty('highlightColor', e.target.value)}
-                              className="absolute -top-2 -left-2 w-10 h-10 cursor-pointer"
-                            />
+                          <span className="text-xs font-bold text-slate-700">Background Color</span>
+                          <div className="flex items-center gap-1.5">
+                            {['#ffffff', '#fef08a', '#dbeafe', '#0f172a'].map((c) => (
+                              <button
+                                key={c}
+                                type="button"
+                                onClick={() => updateSelectedProperty('highlightColor', c)}
+                                style={{ backgroundColor: c }}
+                                className={`w-5 h-5 rounded-full border cursor-pointer ${
+                                  (selectedElement.highlightColor || '#ffffff').toLowerCase() === c
+                                    ? 'border-blue-600 ring-2 ring-blue-300'
+                                    : 'border-slate-300'
+                                }`}
+                                title={c}
+                              />
+                            ))}
+                            <div className="relative w-6 h-6 rounded-full overflow-hidden border border-slate-300 shadow-2xs cursor-pointer">
+                              <input
+                                type="color"
+                                value={selectedElement.highlightColor || '#ffffff'}
+                                onChange={(e) => updateSelectedProperty('highlightColor', e.target.value)}
+                                className="absolute -top-2 -left-2 w-10 h-10 cursor-pointer"
+                              />
+                            </div>
                           </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-slate-700">Roundness</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => updateSelectedProperty('highlightRadius', 999)}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                  (selectedElement.highlightRadius ?? 999) >= 50
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-white text-slate-600 border-slate-300'
+                                }`}
+                              >
+                                Pill
+                              </button>
+                              <span className="text-xs font-bold text-slate-800">
+                                {(selectedElement.highlightRadius ?? 999) >= 50 ? 'Pill' : `${selectedElement.highlightRadius}px`}
+                              </span>
+                            </div>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="50"
+                            value={Math.min(50, selectedElement.highlightRadius ?? 50)}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              updateSelectedProperty('highlightRadius', v >= 50 ? 999 : v);
+                            }}
+                            className="w-full accent-[#0070e0] h-1.5 bg-slate-200 rounded-lg cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-slate-700">Spread / Padding</span>
+                            <span className="text-xs font-bold text-slate-800">{selectedElement.highlightSpread ?? 12}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="2"
+                            max="28"
+                            value={selectedElement.highlightSpread ?? 12}
+                            onChange={(e) => updateSelectedProperty('highlightSpread', Number(e.target.value))}
+                            className="w-full accent-[#0070e0] h-1.5 bg-slate-200 rounded-lg cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-slate-700">Opacity</span>
+                            <span className="text-xs font-bold text-slate-800">{selectedElement.highlightOpacity ?? 100}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="10"
+                            max="100"
+                            value={selectedElement.highlightOpacity ?? 100}
+                            onChange={(e) => updateSelectedProperty('highlightOpacity', Number(e.target.value))}
+                            className="w-full accent-[#0070e0] h-1.5 bg-slate-200 rounded-lg cursor-pointer"
+                          />
                         </div>
                       </div>
                     )}
@@ -1957,13 +2245,13 @@ function StudioEditorContent() {
                       <div className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 space-y-4">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-slate-700">Effect Intensity</span>
-                          <span className="text-xs font-bold text-slate-800">{selectedElement.effectIntensity || 5}</span>
+                          <span className="text-xs font-bold text-slate-800">{selectedElement.effectIntensity ?? 4}</span>
                         </div>
                         <input
                           type="range"
                           min="1"
                           max="15"
-                          value={selectedElement.effectIntensity !== undefined ? selectedElement.effectIntensity : 5}
+                          value={selectedElement.effectIntensity !== undefined ? selectedElement.effectIntensity : 4}
                           onChange={(e) => updateSelectedProperty('effectIntensity', Number(e.target.value))}
                           className="w-full accent-[#0070e0] h-1.5 bg-slate-200 rounded-lg cursor-pointer"
                         />
@@ -2763,12 +3051,26 @@ function StudioEditorContent() {
                         <input
                           type="file"
                           accept="image/*"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
-                            if (file) {
-                              const url = URL.createObjectURL(file);
-                              handleBackgroundChange(url);
+                            if (!file) return;
+                            let url = null;
+                            try {
+                              const formData = new FormData();
+                              formData.append('file', file);
+                              formData.append('folder', 'a2v_editor_uploads');
+                              const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                              const data = await res.json();
+                              if (data.success && data.url) {
+                                url = data.url.startsWith('data:')
+                                  ? await compressImageForStorage(data.url, 1000, 1000, 0.7)
+                                  : data.url;
+                              }
+                            } catch (err) {
+                              console.error('Background upload error:', err);
                             }
+                            if (!url) url = await compressImageForStorage(file, 1000, 1000, 0.7);
+                            if (url) handleBackgroundChange(url);
                           }}
                           className="hidden"
                         />
@@ -3186,16 +3488,23 @@ function StudioEditorContent() {
                       /* CMYK Tab Content */
                       /* CMYK Tab Content */
                       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-                        <p className="text-xs font-semibold text-slate-600">Enter exact CMYK printing color values:</p>
+                        <p className="text-xs font-semibold text-slate-600">Enter CMYK values (0-100):</p>
                         <div className="grid grid-cols-4 gap-2">
-                          {['C (Cyan)', 'M (Magenta)', 'Y (Yellow)', 'K (Black)'].map((label, idx) => (
-                            <div key={idx} className="space-y-1">
-                              <span className="text-[10px] font-bold text-slate-700 block">{label.split(' ')[0]}</span>
-                              <input type="number" min="0" max="100" defaultValue={[65, 80, 0, 0][idx]} className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-center" />
+                          {[['c', 'C'], ['m', 'M'], ['y', 'Y'], ['k', 'K']].map(([key, label]) => (
+                            <div key={key} className="space-y-1">
+                              <span className="text-[10px] font-bold text-slate-700 block">{label}</span>
+                              <input
+                                type="number" min="0" max="100"
+                                value={cmyk[key]}
+                                onChange={(e) => setCmyk(p => ({ ...p, [key]: Math.max(0, Math.min(100, Number(e.target.value) || 0)) }))}
+                                className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-center"
+                              />
                             </div>
                           ))}
                         </div>
-                        <button onClick={() => handleBackgroundChange('#751FB8')} className="w-full py-2 bg-[#0070e0] hover:bg-blue-600 text-white font-bold rounded-xl text-xs transition-colors shadow-xs cursor-pointer">
+                        <div style={{ backgroundColor: cmykToHex(cmyk) }} className="h-8 rounded-lg border border-slate-300" />
+                        <p className="text-[10px] text-slate-500">Screen preview is an approximation; final printed color depends on the press profile.</p>
+                        <button onClick={() => handleBackgroundChange(cmykToHex(cmyk))} className="w-full py-2 bg-[#0070e0] hover:bg-blue-600 text-white font-bold rounded-xl text-xs transition-colors shadow-xs cursor-pointer">
                           Apply CMYK Color
                         </button>
                       </div>
@@ -3463,6 +3772,7 @@ function StudioEditorContent() {
 
         {/* 3. CENTER CANVAS WORKSPACE (With Rulers, Bleed & Safety Area) */}
         <main
+          ref={mainRef}
           className="flex-1 bg-[#E8ECEF] relative overflow-auto flex flex-col items-center justify-center p-6 sm:p-12"
           onMouseMove={handleMouseMoveOnCanvas}
           onMouseUp={handleMouseUpOnCanvas}
@@ -3749,6 +4059,7 @@ function StudioEditorContent() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      setShowListMenu(false);
                       setShowFormatMenu(!showFormatMenu);
                     }}
                     className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg transition-colors cursor-pointer ${showFormatMenu || (el.textCase && el.textCase !== 'none')
@@ -3824,6 +4135,72 @@ function StudioEditorContent() {
                   )}
                 </div>
 
+                {/* List Dropdown & Menu */}
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowFormatMenu(false);
+                      setShowListMenu(!showListMenu);
+                    }}
+                    className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg transition-colors cursor-pointer ${showListMenu || (el.listType && el.listType !== 'none')
+                      ? 'bg-purple-100 text-purple-700 font-extrabold border border-purple-300 shadow-2xs'
+                      : 'hover:bg-slate-100 text-slate-700 border border-slate-200/60 bg-white'
+                      }`}
+                    title="List Style"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                    </svg>
+                    <span className="text-[10px]">▾</span>
+                  </button>
+
+                  {showListMenu && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="absolute top-full left-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 w-52 z-50 space-y-2.5 animate-in fade-in zoom-in-95 duration-150"
+                    >
+                      <div className="grid grid-cols-4 gap-2">
+                        {LIST_STYLES.map((st) => {
+                          const isActive = el.listType === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              title={st.title}
+                              onClick={() => {
+                                updateSelectedProperty('listType', isActive ? 'none' : st.id);
+                                setShowListMenu(false);
+                              }}
+                              className={`h-10 rounded-xl border text-sm font-bold flex items-center justify-center transition-all cursor-pointer ${
+                                isActive
+                                  ? 'bg-purple-50 text-purple-700 border-purple-500 ring-1 ring-purple-500 shadow-2xs'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {st.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {el.listType && el.listType !== 'none' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateSelectedProperty('listType', 'none');
+                            setShowListMenu(false);
+                          }}
+                          className="w-full py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Remove List
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Effects Button */}
                 <button
                   type="button"
@@ -3837,6 +4214,85 @@ function StudioEditorContent() {
                   <span>✨</span>
                   <span className="hidden sm:inline">Effects</span>
                 </button>
+
+                {/* Layer Dropdown & Menu */}
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowFormatMenu(false);
+                      setShowListMenu(false);
+                      setShowLayerMenu(!showLayerMenu);
+                    }}
+                    className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg transition-colors cursor-pointer ${showLayerMenu || showLayersPanel
+                      ? 'bg-slate-200 text-slate-900 font-extrabold border border-slate-300 shadow-2xs'
+                      : 'hover:bg-slate-100 text-slate-700 border border-slate-200/60 bg-white'
+                      }`}
+                    title="Layer Order & Layers Panel"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l9 4.5 9-4.5" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5l9 4.5 9-4.5" />
+                    </svg>
+                    <span className="hidden sm:inline">Layer</span>
+                  </button>
+
+                  {showLayerMenu && (() => {
+                    const idx = currentElements.findIndex(item => item.id === el.id);
+                    const isTop = idx === currentElements.length - 1;
+                    const isBottom = idx === 0;
+                    return (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        className="absolute top-full right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 w-60 z-50 text-xs font-medium text-slate-700 animate-in fade-in zoom-in-95 duration-150"
+                      >
+                        {[
+                          { mode: 'front', label: 'Bring to front', shortcut: 'Ctrl+Alt+]', disabled: isTop },
+                          { mode: 'forward', label: 'Bring forward', shortcut: 'Ctrl+]', disabled: isTop },
+                          { mode: 'backward', label: 'Send backward', shortcut: 'Ctrl+[', disabled: isBottom },
+                          { mode: 'back', label: 'Send to back', shortcut: 'Ctrl+Alt+[', disabled: isBottom },
+                        ].map((item) => (
+                          <button
+                            key={item.mode}
+                            type="button"
+                            disabled={item.disabled}
+                            onClick={() => {
+                              moveLayer(el.id, item.mode);
+                              setShowLayerMenu(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-colors ${
+                              item.disabled
+                                ? 'text-slate-300 cursor-not-allowed'
+                                : 'text-slate-700 hover:bg-slate-100 cursor-pointer'
+                            }`}
+                          >
+                            <span>{item.label}</span>
+                            <kbd className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                              {item.shortcut}
+                            </kbd>
+                          </button>
+                        ))}
+                        <div className="my-1 border-t border-slate-100" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowLayersPanel(p => !p);
+                            setShowLayerMenu(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          <span>{showLayersPanel ? 'Hide layers' : 'Show layers'}</span>
+                          <kbd className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                            Alt+1
+                          </kbd>
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </div>
 
                 {/* Duplicate & Delete */}
                 <div className="flex items-center gap-1 pl-1.5 border-l border-slate-200 shrink-0">
@@ -3925,6 +4381,7 @@ function StudioEditorContent() {
               onClick={(e) => {
                 if (e.target === canvasRef.current) {
                   setSelectedId(null);
+                  setSelectedIds([]);
                   setEditingTextId(null);
                 }
               }}
@@ -4008,8 +4465,9 @@ function StudioEditorContent() {
               ))}
 
               {/* Render All Elements on Canvas */}
-              {currentElements.map((el) => {
+              {currentElements.map((el, elIdx) => {
                 const isSelected = selectedId === el.id;
+                const isMultiSelected = selectedIds.includes(el.id);
 
                 return (
                   <div
@@ -4025,6 +4483,7 @@ function StudioEditorContent() {
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (e.shiftKey) return;
                       if (el.type === 'text') {
                         const distMoved = Math.hypot(
                           e.clientX - (dragStartPos.current.x || e.clientX),
@@ -4046,9 +4505,11 @@ function StudioEditorContent() {
                       top: `${el.y}px`,
                       width: el.width ? `${el.width}px` : 'auto',
                       height: el.height ? `${el.height}px` : 'auto',
-                      zIndex: isSelected ? 50 : 10
+                      zIndex: isSelected || isMultiSelected ? 50 : elIdx + 1,
+                      transform: `rotate(${el.rotation || 0}deg) scaleX(${el.flipX ? -1 : 1})`,
+                      opacity: (el.opacity ?? 100) / 100
                     }}
-                    className={`absolute select-none group/el cursor-move transition-shadow ${isSelected ? 'ring-2 ring-blue-600 shadow-lg bg-blue-50/10 rounded-lg p-1' : 'hover:ring-1 hover:ring-blue-300/80 p-1'
+                    className={`absolute select-none group/el cursor-move transition-shadow ${isSelected ? 'ring-2 ring-blue-600 shadow-lg bg-blue-50/10 rounded-lg p-1' : isMultiSelected ? 'ring-2 ring-purple-500/80 bg-purple-50/10 rounded-lg p-1' : 'hover:ring-1 hover:ring-blue-300/80 p-1'
                       }`}
                   >
                     {/* Element Rendered Content */}
@@ -4084,14 +4545,15 @@ function StudioEditorContent() {
                         const b = parseInt(hex.slice(5, 7) || '00', 16);
                         textShadow = `${offsetX}px ${offsetY}px ${blur}px rgba(${r}, ${g}, ${b}, ${opacity})`;
                       } else if (el.effect === 'highlight') {
-                        const hex = el.highlightColor || '#dbeafe';
-                        const opacity = (el.highlightOpacity !== undefined ? el.highlightOpacity : 80) / 100;
-                        const r = parseInt(hex.slice(1, 3) || 'db', 16);
-                        const g = parseInt(hex.slice(3, 5) || 'ea', 16);
-                        const b = parseInt(hex.slice(5, 7) || 'fe', 16);
+                        const hex = el.highlightColor || '#ffffff';
+                        const opacity = (el.highlightOpacity !== undefined ? el.highlightOpacity : 100) / 100;
+                        const r = parseInt(hex.slice(1, 3) || 'ff', 16);
+                        const g = parseInt(hex.slice(3, 5) || 'ff', 16);
+                        const b = parseInt(hex.slice(5, 7) || 'ff', 16);
                         bgColor = `rgba(${r}, ${g}, ${b}, ${opacity})`;
-                        padding = '2px 6px';
-                        borderRadius = '4px';
+                        const spread = el.highlightSpread !== undefined ? el.highlightSpread : 12;
+                        padding = `${Math.max(2, Math.round(spread * 0.4))}px ${spread}px`;
+                        borderRadius = `${el.highlightRadius !== undefined ? el.highlightRadius : 999}px`;
                       } else if (el.effect === 'glitch') {
                         const offset = el.effectIntensity !== undefined ? el.effectIntensity : 4;
                         textShadow = `-${offset}px 0px 0px #06b6d4, ${offset}px 0px 0px #ec4899`;
@@ -4148,7 +4610,8 @@ function StudioEditorContent() {
                                 backgroundColor: bgColor,
                                 padding: padding,
                                 borderRadius: borderRadius,
-                                lineHeight: 1.25,
+                                lineHeight: el.lineHeight || 1.25,
+                      letterSpacing: el.letterSpacing ? `${el.letterSpacing}px` : 'normal',
                                 border: 'none',
                                 outline: 'none',
                                 boxShadow: 'none',
@@ -4176,10 +4639,8 @@ function StudioEditorContent() {
                             textAlign: el.align || 'left',
                             textTransform: el.textCase || 'none',
                             textShadow: textShadow,
-                            backgroundColor: bgColor,
-                            padding: padding,
-                            borderRadius: borderRadius,
-                            lineHeight: 1.25,
+                            lineHeight: el.lineHeight || 1.25,
+                      letterSpacing: el.letterSpacing ? `${el.letterSpacing}px` : 'normal',
                             whiteSpace: 'pre-wrap',
                             transform: isCurved ? `perspective(400px) rotateX(${el.curveRadius !== undefined ? el.curveRadius : 30}deg)` : 'none'
                           }}
@@ -4194,8 +4655,20 @@ function StudioEditorContent() {
                                 </textPath>
                               </text>
                             </svg>
+                          ) : el.effect === 'highlight' ? (
+                            <span
+                              style={{
+                                backgroundColor: bgColor,
+                                padding: padding,
+                                borderRadius: borderRadius,
+                                display: 'inline-block',
+                                boxDecorationBreak: 'clone',
+                              }}
+                            >
+                              {formatTextWithList(el.text || 'Text Field', el.listType)}
+                            </span>
                           ) : (
-                            el.text || 'Text Field'
+                            formatTextWithList(el.text || 'Text Field', el.listType)
                           )}
                         </div>
                       );
@@ -4213,10 +4686,10 @@ function StudioEditorContent() {
                     {/* Resize Handles (Corners) when selected */}
                     {isSelected && !isPreviewMode && (
                       <>
-                        <span onMouseDown={(e) => handleResizeMouseDown(e, el)} className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nwse-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" />
-                        <span onMouseDown={(e) => handleResizeMouseDown(e, el)} className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nesw-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" />
-                        <span onMouseDown={(e) => handleResizeMouseDown(e, el)} className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nesw-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" />
-                        <span onMouseDown={(e) => handleResizeMouseDown(e, el)} className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nwse-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" title="Drag corner to resize" />
+                        <span onMouseDown={(e) => handleResizeMouseDown(e, el, 'tl')} className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nwse-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" />
+                        <span onMouseDown={(e) => handleResizeMouseDown(e, el, 'tr')} className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nesw-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" />
+                        <span onMouseDown={(e) => handleResizeMouseDown(e, el, 'bl')} className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nesw-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" />
+                        <span onMouseDown={(e) => handleResizeMouseDown(e, el, 'br')} className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-blue-600 rounded-full cursor-nwse-resize z-50 hover:bg-blue-600 hover:scale-125 transition-transform" title="Drag corner to resize" />
                       </>
                     )}
                   </div>
@@ -4224,6 +4697,239 @@ function StudioEditorContent() {
               })}
             </div>
           </div>
+
+          {selectedId && !isPreviewMode && (() => {
+            const el = currentElements.find(item => item.id === selectedId);
+            if (!el) return null;
+            return (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="absolute bottom-20 left-1/2 -translate-x-1/2 bg-white rounded-2xl border border-slate-200 shadow-2xl px-3 py-2 z-30 flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-slate-700 max-w-[92%]"
+              >
+                {/* Align to page */}
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-400 uppercase text-[10px]">Align</span>
+                  {[['left', '⇤', 'Align left'], ['center', '↔', 'Center horizontally'], ['right', '⇥', 'Align right'],
+                    ['top', '⤒', 'Align top'], ['middle', '↕', 'Center vertically'], ['bottom', '⤓', 'Align bottom']].map(([mode, glyph, title]) => (
+                    <button key={mode} type="button" title={title} onClick={() => alignToPage(el.id, mode)}
+                      className="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer">{glyph}</button>
+                  ))}
+                </div>
+
+                {/* Layer order */}
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-400 uppercase text-[10px]">Layer</span>
+                  {[['back', 'Send to back', '⤓'], ['backward', 'Send backward', '↓'], ['forward', 'Bring forward', '↑'], ['front', 'Bring to front', '⤒']].map(([mode, title, glyph]) => (
+                    <button key={mode} type="button" title={title} onClick={() => moveLayer(el.id, mode)}
+                      className="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer">{glyph}</button>
+                  ))}
+                </div>
+
+                {/* Rotate */}
+                <label className="flex items-center gap-1.5">
+                  <span>Rotate</span>
+                  <input type="range" min="-180" max="180" value={el.rotation || 0}
+                    onChange={(e) => updateSelectedProperty('rotation', Number(e.target.value))}
+                    className="w-20 accent-[#0070e0]" />
+                  <span className="w-9 text-right">{el.rotation || 0}°</span>
+                </label>
+
+                {/* Opacity */}
+                <label className="flex items-center gap-1.5">
+                  <span>Opacity</span>
+                  <input type="range" min="5" max="100" value={el.opacity ?? 100}
+                    onChange={(e) => updateSelectedProperty('opacity', Number(e.target.value))}
+                    className="w-20 accent-[#0070e0]" />
+                  <span className="w-9 text-right">{el.opacity ?? 100}%</span>
+                </label>
+
+                {/* Text-only spacing */}
+                {el.type === 'text' && (
+                  <>
+                    <label className="flex items-center gap-1.5">
+                      <span>Letter</span>
+                      <input type="range" min="-2" max="20" step="0.5" value={el.letterSpacing || 0}
+                        onChange={(e) => updateSelectedProperty('letterSpacing', Number(e.target.value))}
+                        className="w-16 accent-[#0070e0]" />
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <span>Line</span>
+                      <input type="range" min="0.8" max="2.5" step="0.05" value={el.lineHeight || 1.25}
+                        onChange={(e) => updateSelectedProperty('lineHeight', Number(e.target.value))}
+                        className="w-16 accent-[#0070e0]" />
+                    </label>
+                  </>
+                )}
+
+                {/* Flip + Lock */}
+                <button type="button" title="Flip horizontally" onClick={() => updateSelectedProperty('flipX', !el.flipX)}
+                  className={`px-2 h-7 rounded-lg border cursor-pointer ${el.flipX ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-200 hover:bg-slate-100'}`}>⇋ Flip</button>
+                <button type="button" title="Lock / unlock position" onClick={() => updateSelectedProperty('locked', !el.locked)}
+                  className={`px-2 h-7 rounded-lg border cursor-pointer ${el.locked ? 'bg-amber-500 text-white border-amber-500' : 'border-slate-200 hover:bg-slate-100'}`}>
+                  {el.locked ? '🔒 Locked' : '🔓 Lock'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLayersPanel(p => !p)}
+                  className={`px-2 h-7 rounded-lg border cursor-pointer ${showLayersPanel ? 'bg-slate-800 text-white border-slate-800' : 'border-slate-200 hover:bg-slate-100'}`}
+                  title="Show / hide layers panel (Alt+1)"
+                >
+                  Layers
+                </button>
+                {selectedIds.length > 1 && !el.groupId && (
+                  <button
+                    type="button"
+                    onClick={handleGroupSelected}
+                    className="px-2.5 h-7 rounded-lg border border-purple-500 bg-purple-600 text-white hover:bg-purple-700 cursor-pointer"
+                    title="Group selected items (Ctrl+G)"
+                  >
+                    Group ({selectedIds.length})
+                  </button>
+                )}
+                {el.groupId && (
+                  <button
+                    type="button"
+                    onClick={handleUngroupSelected}
+                    className="px-2.5 h-7 rounded-lg border border-purple-300 bg-purple-50 text-purple-700 hover:bg-purple-100 cursor-pointer"
+                    title="Ungroup items (Ctrl+Shift+G)"
+                  >
+                    Ungroup
+                  </button>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Floating Layers Panel (Alt+1) */}
+          {showLayersPanel && !isPreviewMode && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              className="absolute top-16 right-4 w-72 max-h-[65vh] bg-white rounded-2xl border border-slate-200 shadow-2xl z-30 flex flex-col overflow-hidden"
+            >
+              <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between bg-slate-50 gap-2">
+                <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                  Layers ({currentElements.length})
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {selectedIds.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={handleGroupSelected}
+                      className="px-2 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-bold hover:bg-purple-700 cursor-pointer"
+                    >
+                      Group ({selectedIds.length})
+                    </button>
+                  )}
+                  {currentElements.find(x => x.id === selectedId)?.groupId && (
+                    <button
+                      type="button"
+                      onClick={handleUngroupSelected}
+                      className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-bold hover:bg-purple-200 cursor-pointer"
+                    >
+                      Ungroup
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowLayersPanel(false)}
+                    className="text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer ml-1"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+              <div className="px-3 py-1.5 bg-slate-50/60 border-b border-slate-100 text-[10px] text-slate-500">
+                Hold <kbd className="px-1 py-0.5 bg-white border border-slate-200 rounded">Shift</kbd> + Click to select multiple items &amp; group
+              </div>
+              <div className="p-2 space-y-1 overflow-y-auto">
+                {currentElements.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-6">No layers on this side</p>
+                ) : (
+                  [...currentElements].reverse().map((item, revIdx) => {
+                    const actualIdx = currentElements.length - 1 - revIdx;
+                    const isSel = item.id === selectedId || selectedIds.includes(item.id);
+                    const label =
+                      item.type === 'text'
+                        ? (item.text || 'Text').slice(0, 22)
+                        : item.type === 'image'
+                        ? item.label || 'Image'
+                        : item.shapeType || item.type || 'Layer';
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={(e) => {
+                          if (e.shiftKey) {
+                            setSelectedId(item.id);
+                            setSelectedIds(prev => {
+                              const base = prev.length > 0 ? prev : (selectedId ? [selectedId] : []);
+                              return base.includes(item.id) ? base.filter(id => id !== item.id) : [...base, item.id];
+                            });
+                          } else if (item.groupId) {
+                            setSelectedId(item.id);
+                            setSelectedIds(currentElements.filter(x => x.groupId === item.groupId).map(x => x.id));
+                          } else {
+                            setSelectedId(item.id);
+                            setSelectedIds([item.id]);
+                          }
+                        }}
+                        className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                          isSel
+                            ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold'
+                            : 'bg-white border-slate-200/80 hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[10px] font-bold text-slate-400 w-4 shrink-0">
+                            {actualIdx + 1}
+                          </span>
+                          <span className="truncate">{label}</span>
+                          {item.groupId && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 shrink-0">
+                              Grp
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            title="Bring forward"
+                            disabled={actualIdx === currentElements.length - 1}
+                            onClick={() => moveLayer(item.id, 'forward')}
+                            className="w-5 h-5 rounded hover:bg-slate-200 disabled:opacity-30 text-[11px] cursor-pointer"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            title="Send backward"
+                            disabled={actualIdx === 0}
+                            onClick={() => moveLayer(item.id, 'backward')}
+                            className="w-5 h-5 rounded hover:bg-slate-200 disabled:opacity-30 text-[11px] cursor-pointer"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            title={item.locked ? 'Unlock' : 'Lock'}
+                            onClick={() =>
+                              setCurrentElements(prev =>
+                                prev.map(x => (x.id === item.id ? { ...x, locked: !x.locked } : x))
+                              )
+                            }
+                            className="w-5 h-5 rounded hover:bg-slate-200 text-[11px] cursor-pointer"
+                          >
+                            {item.locked ? '🔒' : '🔓'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Bottom Zoom / Canvas Toolbar */}
           <div className="absolute bottom-6 bg-white/90 backdrop-blur-md border border-slate-200 rounded-2xl px-4 py-2 shadow-lg flex items-center gap-4 z-20">
@@ -4244,10 +4950,16 @@ function StudioEditorContent() {
             </button>
             <div className="h-4 w-px bg-slate-200" />
             <button
-              onClick={() => setZoomLevel(100)}
+              onClick={() => setZoomLevel(175)}
               className="text-xs font-bold text-blue-600 hover:underline"
             >
-              Reset 100%
+              Reset 175%
+            </button>
+            <button
+              onClick={fitToScreen}
+              className="text-xs font-bold text-emerald-600 hover:underline"
+            >
+              Fit
             </button>
           </div>
         </main>
@@ -4268,7 +4980,7 @@ function StudioEditorContent() {
                   : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
               >
-                {renderDesignPreview(frontElements, frontBackground, productOptions.corners, productOptions.orientation, searchParams?.get('size'), 120)}
+                {renderDesignPreview(frontElements, frontBackground, productOptions.corners, productOptions.orientation, searchParams?.get('size'), 156)}
                 <div className="mt-2 flex items-center justify-between px-1">
                   <span className={`text-xs font-black ${activeSide === 'Front' ? 'text-[#0070e0]' : 'text-slate-700'}`}>
                     Front
@@ -4285,7 +4997,7 @@ function StudioEditorContent() {
                   : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
               >
-                {renderDesignPreview(backElements, backBackground, productOptions.corners, productOptions.orientation, searchParams?.get('size'), 120)}
+                {renderDesignPreview(backElements, backBackground, productOptions.corners, productOptions.orientation, searchParams?.get('size'), 156)}
                 <div className="mt-2 flex items-center justify-between px-1">
                   <span className={`text-xs font-black ${activeSide === 'Back' ? 'text-[#0070e0]' : 'text-slate-700'}`}>
                     Back

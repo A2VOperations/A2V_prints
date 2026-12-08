@@ -181,8 +181,8 @@ function AllCategoriesContent() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10">
         <div className="rounded-3xl bg-linear-to-r from-[#FEEFEF] via-[#FCECEE] to-[#F8E7F5] p-6 sm:p-10 lg:p-12 border border-pink-100/60 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Copy */}
-            <div className="lg:col-span-7 space-y-5">
+      
+            {/* <div className="lg:col-span-7 space-y-5">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 leading-[1.15] tracking-tight">
                 Explore Our Complete <br />
                 <span className="text-[#FF4A17]">Graphic Design Catalog.</span>
@@ -198,7 +198,7 @@ function AllCategoriesContent() {
                   Upload Design
                 </button>
               </div>
-            </div>
+            </div> */}
 
             {/* Right Banner Image */}
             <div className="lg:col-span-5">

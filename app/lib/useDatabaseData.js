@@ -15,18 +15,16 @@ async function fetchDatabaseDataSingleton() {
 
   inFlightDatabasePromise = (async () => {
     try {
-      const [prodRes, catRes] = await Promise.all([
-        fetch('/api/products?limit=500').then((r) => r.json()),
+      const [printRes, graphicRes, catRes] = await Promise.all([
+        fetch('/api/products?serviceType=printing&limit=500').then((r) => r.json()),
+        fetch('/api/graphic-products?limit=500').then((r) => r.json()),
         fetch('/api/categories').then((r) => r.json()),
       ]);
 
-      let dbPrintingProducts = [];
-      let dbGraphicProducts = [];
-      if (prodRes?.success && Array.isArray(prodRes.data)) {
-        const allProducts = prodRes.data;
-        dbPrintingProducts = allProducts.filter((p) => p.serviceType === 'printing');
-        dbGraphicProducts = allProducts.filter((p) => p.serviceType === 'graphic');
-      }
+      const dbPrintingProducts =
+        printRes?.success && Array.isArray(printRes.data) ? printRes.data : [];
+      const dbGraphicProducts =
+        graphicRes?.success && Array.isArray(graphicRes.data) ? graphicRes.data : [];
 
       let dbPrintingCategories = [];
       let dbGraphicCategories = [];

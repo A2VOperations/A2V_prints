@@ -243,7 +243,32 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [productFilter, setProductFilter] = useState("All");
+  const [productStatusFilter, setProductStatusFilter] = useState("All");
+  const [productServiceFilter, setProductServiceFilter] = useState("All");
+  const [productBadgeFilter, setProductBadgeFilter] = useState("All");
+  const [productSort, setProductSort] = useState("newest");
   const [orderStatusFilter, setOrderStatusFilter] = useState("All");
+
+  // Separated Graphic Services & Graphic Orders States
+  const [graphicProducts, setGraphicProducts] = useState([]);
+  const [graphicProductFilter, setGraphicProductFilter] = useState("All");
+  const [graphicProductSearch, setGraphicProductSearch] = useState("");
+  const [editingGraphicProductId, setEditingGraphicProductId] = useState(null);
+  const [graphicProductForm, setGraphicProductForm] = useState({
+    name: "",
+    categorySlug: "logo-identity-design",
+    price: "",
+    turnaround: "3-5 Business Days",
+    revisionsIncluded: "3",
+    deliverables: "AI, SVG, PNG, PDF",
+    badge: "Popular",
+    description: "",
+    image: "",
+    status: "Published",
+  });
+  const [graphicOrders, setGraphicOrders] = useState([]);
+  const [graphicOrderStatusFilter, setGraphicOrderStatusFilter] = useState("All");
+  const [selectedGraphicOrder, setSelectedGraphicOrder] = useState(null);
 
   // Product Form State (for Add / Edit)
   const [editingProductId, setEditingProductId] = useState(null);
@@ -339,12 +364,19 @@ export default function AdminDashboardPage() {
         }
       }
 
-      // 2. Fetch live Products from MongoDB
-      const prodRes = await fetch("/api/products?limit=500");
+      // 2. Fetch live Printing Products from MongoDB
+      const prodRes = await fetch("/api/products?serviceType=printing&limit=500");
       if (prodRes.ok) {
         const prodData = await prodRes.json();
         const list = prodData.data || (Array.isArray(prodData) ? prodData : []);
         setProducts(list);
+      }
+
+      // 2b. Fetch live Graphic Services/Products from separated backend
+      const graphicProdRes = await fetch("/api/graphic-products?limit=500");
+      if (graphicProdRes.ok) {
+        const gpData = await graphicProdRes.json();
+        setGraphicProducts(gpData.data || []);
       }
 
       // Fetch live Templates from MongoDB
@@ -378,12 +410,19 @@ export default function AdminDashboardPage() {
         } catch (e) {}
       }
 
-      // 5. Fetch live Orders from MongoDB
+      // 5. Fetch live Printing Orders from MongoDB
       const ordersRes = await fetch("/api/orders");
       if (ordersRes.ok) {
         const ordersData = await ordersRes.json();
         const oList = ordersData.data || [];
         setOrders(oList);
+      }
+
+      // 6. Fetch live Graphic Orders from separated backend
+      const graphicOrdersRes = await fetch("/api/graphic-orders");
+      if (graphicOrdersRes.ok) {
+        const goData = await graphicOrdersRes.json();
+        setGraphicOrders(goData.data || []);
       }
     } catch (err) {
       console.error("Failed loading dynamic admin data:", err);
@@ -900,22 +939,206 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleOpenAddGraphicProduct = () => {
+    setEditingGraphicProductId(null);
+    setGraphicProductForm({
+      name: "",
+      categorySlug: "logo-identity-design",
+      price: "",
+      turnaround: "3-5 Business Days",
+      revisionsIncluded: "3",
+      deliverables: "AI, SVG, PNG, PDF",
+      badge: "Popular",
+      description: "",
+      image: "",
+      status: "Published",
+    });
+    setActiveTab("graphic-product-detail");
+  };
+
+  const handleOpenEditGraphicProduct = (gp) => {
+    setEditingGraphicProductId(gp.id || gp._id);
+    setGraphicProductForm({
+      name: gp.name || "",
+      categorySlug: gp.categorySlug || "logo-identity-design",
+      price: gp.numericPrice ? String(gp.numericPrice) : gp.price ? String(gp.price).replace(/[^0-9.]/g, "") : "",
+      turnaround: gp.turnaround || "3-5 Business Days",
+      revisionsIncluded: String(gp.revisionsIncluded ?? 3),
+      deliverables: Array.isArray(gp.deliverables) ? gp.deliverables.join(", ") : "AI, SVG, PNG, PDF",
+      badge: gp.badge || "",
+      description: gp.description || gp.desc || "",
+      image: gp.image || "",
+      status: gp.isActive !== false ? "Published" : "Draft",
+    });
+    setActiveTab("graphic-product-detail");
+  };
+
+  const handleSaveGraphicProduct = async (e) => {
+    e.preventDefault();
+    if (!graphicProductForm.name) {
+      showToastMsg("Service name is required");
+      return;
+    }
+    const numericPrice = parseFloat(graphicProductForm.price) || 0;
+    const payload = {
+      name: graphicProductForm.name,
+      categorySlug: graphicProductForm.categorySlug,
+      price: `₹${numericPrice}`,
+      numericPrice,
+      turnaround: graphicProductForm.turnaround || "3-5 Business Days",
+      revisionsIncluded: parseInt(graphicProductForm.revisionsIncluded, 10) || 3,
+      deliverables: graphicProductForm.deliverables
+        .split(",")
+        .map((d) => d.trim())
+        .filter(Boolean),
+      badge: graphicProductForm.badge,
+      description: graphicProductForm.description,
+      desc: graphicProductForm.description,
+      image: graphicProductForm.image,
+      isActive: graphicProductForm.status === "Published",
+    };
+
+    try {
+      if (editingGraphicProductId) {
+        const res = await fetch(`/api/graphic-products/${editingGraphicProductId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          showToastMsg("Graphic service updated!");
+          await fetchAllData(false);
+          setActiveTab("graphic-products");
+        } else {
+          showToastMsg("Failed updating graphic service");
+        }
+      } else {
+        const res = await fetch("/api/graphic-products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          showToastMsg("Graphic service created!");
+          await fetchAllData(false);
+          setActiveTab("graphic-products");
+        } else {
+          showToastMsg("Failed creating graphic service");
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      showToastMsg("Error saving graphic service");
+    }
+  };
+
+  const handleDeleteGraphicProduct = async (gpId) => {
+    if (!confirm("Delete this graphic service?")) return;
+    try {
+      const res = await fetch(`/api/graphic-products/${gpId}`, { method: "DELETE" });
+      if (res.ok) {
+        setGraphicProducts((prev) => prev.filter((g) => (g.id || g._id) !== gpId));
+        showToastMsg("Graphic service deleted");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleGraphicOrderUpdate = async (orderId, updates) => {
+    setGraphicOrders((prev) =>
+      prev.map((o) =>
+        o.orderId === orderId || o._id === orderId ? { ...o, ...updates } : o
+      )
+    );
+    if (selectedGraphicOrder && (selectedGraphicOrder.orderId === orderId || selectedGraphicOrder._id === orderId)) {
+      setSelectedGraphicOrder((prev) => ({ ...prev, ...updates }));
+    }
+    try {
+      const res = await fetch(`/api/graphic-orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      });
+      if (res.ok) {
+        showToastMsg(`Graphic Order #${orderId} updated`);
+      }
+    } catch (err) {
+      console.error("Failed updating graphic order:", err);
+    }
+  };
+
   const handleSaveStoreConfig = () => {
     localStorage.setItem("a2v_admin_store_config", JSON.stringify(storeConfig));
     showToastMsg("Store configuration dynamically saved across sessions!");
   };
 
-  const filteredProducts = products.filter((p) => {
-    const matchesSearch =
-      (p.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.id || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.categorySlug || "").toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory =
-      productFilter === "All" ||
-      p.categorySlug === productFilter ||
-      p.categoryName === productFilter;
-    return matchesSearch && matchesCategory;
-  });
+  const productCategoryCounts = products.reduce((acc, p) => {
+    const key = p.categorySlug || p.categoryName;
+    if (key) acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+
+  const productCategories = [
+    "All",
+    ...Array.from(
+      new Set([
+        ...products.map((p) => p.categorySlug || p.categoryName).filter(Boolean),
+        ...Object.keys(categoryTemplateMap),
+      ])
+    ).sort((a, b) => a.localeCompare(b)),
+  ];
+
+  const productBadges = [
+    "All",
+    ...Array.from(new Set(products.map((p) => p.badge).filter(Boolean))).sort((a, b) =>
+      a.localeCompare(b)
+    ),
+  ];
+
+  const filteredProducts = products
+    .filter((p) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        !q ||
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.id || "").toLowerCase().includes(q) ||
+        (p.categorySlug || "").toLowerCase().includes(q) ||
+        (p.categoryName || "").toLowerCase().includes(q);
+      const matchesCategory =
+        productFilter === "All" ||
+        p.categorySlug === productFilter ||
+        p.categoryName === productFilter;
+      const isPublished = p.isActive !== false;
+      const matchesStatus =
+        productStatusFilter === "All" ||
+        (productStatusFilter === "Published" && isPublished) ||
+        (productStatusFilter === "Draft" && !isPublished);
+      const matchesService =
+        productServiceFilter === "All" ||
+        (p.serviceType || "printing") === productServiceFilter;
+      const matchesBadge =
+        productBadgeFilter === "All" || p.badge === productBadgeFilter;
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesStatus &&
+        matchesService &&
+        matchesBadge
+      );
+    })
+    .sort((a, b) => {
+      if (productSort === "price-asc") {
+        return (Number(a.numericPrice) || 0) - (Number(b.numericPrice) || 0);
+      }
+      if (productSort === "price-desc") {
+        return (Number(b.numericPrice) || 0) - (Number(a.numericPrice) || 0);
+      }
+      if (productSort === "name-asc") {
+        return (a.name || "").localeCompare(b.name || "");
+      }
+      return 0;
+    });
 
   const filteredOrders = orders.filter((o) => {
     const oid = o.orderId || o.id || o._id || "";
@@ -1048,6 +1271,10 @@ export default function AdminDashboardPage() {
             <span>Dashboard Overview</span>
           </button>
 
+          <p className="px-3 text-[11px] font-semibold text-secondary uppercase tracking-wider pt-4 mb-2">
+            Printing Operations
+          </p>
+
           <button
             onClick={() => setActiveTab("products")}
             className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
@@ -1058,10 +1285,27 @@ export default function AdminDashboardPage() {
           >
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-[20px]">inventory_2</span>
-              <span>Products & Catalog</span>
+              <span>Printing Products</span>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-container text-on-primary-container">
               {products.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("orders")}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
+              activeTab === "orders"
+                ? "bg-primary text-on-primary shadow-sm"
+                : "text-secondary hover:bg-surface-container-high hover:text-on-surface"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <span className="material-symbols-outlined text-[20px]">shopping_cart</span>
+              <span>Printing Orders</span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-container text-on-primary-container">
+              {orders.length}
             </span>
           </button>
 
@@ -1082,6 +1326,44 @@ export default function AdminDashboardPage() {
             </span>
           </button>
 
+          <p className="px-3 text-[11px] font-semibold text-secondary uppercase tracking-wider pt-4 mb-2">
+            Graphic Design
+          </p>
+
+          <button
+            onClick={() => setActiveTab("graphic-products")}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
+              activeTab === "graphic-products" || activeTab === "graphic-product-detail"
+                ? "bg-primary text-on-primary shadow-sm"
+                : "text-secondary hover:bg-surface-container-high hover:text-on-surface"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <span className="material-symbols-outlined text-[20px]">palette</span>
+              <span>Graphic Services</span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-container text-on-primary-container">
+              {graphicProducts.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("graphic-orders")}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
+              activeTab === "graphic-orders"
+                ? "bg-primary text-on-primary shadow-sm"
+                : "text-secondary hover:bg-surface-container-high hover:text-on-surface"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <span className="material-symbols-outlined text-[20px]">assignment</span>
+              <span>Graphic Orders</span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-container text-on-primary-container">
+              {graphicOrders.length}
+            </span>
+          </button>
+
           <button
             onClick={() => setActiveTab("graphics")}
             className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
@@ -1096,23 +1378,6 @@ export default function AdminDashboardPage() {
             </div>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-container text-on-primary-container">
               {graphicsList.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("orders")}
-            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
-              activeTab === "orders"
-                ? "bg-primary text-on-primary shadow-sm"
-                : "text-secondary hover:bg-surface-container-high hover:text-on-surface"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-[20px]">shopping_cart</span>
-              <span>Order Management</span>
-            </div>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-container text-on-primary-container">
-              {orders.length}
             </span>
           </button>
 
@@ -1445,30 +1710,107 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Quick Filters Bar */}
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-wrap gap-3 items-center">
-                <span className="text-xs font-semibold text-secondary uppercase tracking-wider mr-2">
-                  Filter Category:
-                </span>
-                {[
-                  "All",
-                  "visiting-cards",
-                  "t-shirts",
-                  "banner-poster",
-                  "mugs-drinkware",
-                  "stickers"
-                ].map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setProductFilter(cat)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                      productFilter === cat
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-container hover:bg-surface-container-high text-on-surface-variant"
-                    }`}
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-wrap gap-3 items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center">
+                  <div className="relative">
+                    <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">
+                      search
+                    </span>
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search name, ID, category..."
+                      className="bg-surface-container-low border border-outline-variant rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-primary w-56"
+                    />
+                  </div>
+
+                  <select
+                    value={productFilter}
+                    onChange={(e) => setProductFilter(e.target.value)}
+                    aria-label="Filter by category"
+                    className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs font-medium text-on-surface focus:outline-none focus:border-primary cursor-pointer"
                   >
-                    {cat}
-                  </button>
-                ))}
+                    {productCategories.map((cat) => {
+                      const count =
+                        cat === "All" ? products.length : productCategoryCounts[cat] || 0;
+                      return (
+                        <option key={cat} value={cat}>
+                          {cat === "All" ? `All Categories (${count})` : `${cat} (${count})`}
+                        </option>
+                      );
+                    })}
+                  </select>
+
+                  <select
+                    value={productServiceFilter}
+                    onChange={(e) => setProductServiceFilter(e.target.value)}
+                    className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs font-medium text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                  >
+                    <option value="All">All Service Types</option>
+                    <option value="printing">Printing</option>
+                    <option value="graphic">Graphic</option>
+                    <option value="custom">Custom</option>
+                  </select>
+
+                  <select
+                    value={productStatusFilter}
+                    onChange={(e) => setProductStatusFilter(e.target.value)}
+                    className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs font-medium text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                  >
+                    <option value="All">All Statuses</option>
+                    <option value="Published">Published</option>
+                    <option value="Draft">Draft</option>
+                  </select>
+
+                  <select
+                    value={productBadgeFilter}
+                    onChange={(e) => setProductBadgeFilter(e.target.value)}
+                    className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs font-medium text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                  >
+                    {productBadges.map((b) => (
+                      <option key={b} value={b}>
+                        {b === "All" ? "All Badges" : b}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={productSort}
+                    onChange={(e) => setProductSort(e.target.value)}
+                    className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs font-medium text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                  >
+                    <option value="newest">Sort: Default</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="name-asc">Name: A to Z</option>
+                  </select>
+
+                  {(productFilter !== "All" ||
+                    productStatusFilter !== "All" ||
+                    productServiceFilter !== "All" ||
+                    productBadgeFilter !== "All" ||
+                    productSort !== "newest" ||
+                    searchQuery !== "") && (
+                    <button
+                      onClick={() => {
+                        setProductFilter("All");
+                        setProductStatusFilter("All");
+                        setProductServiceFilter("All");
+                        setProductBadgeFilter("All");
+                        setProductSort("newest");
+                        setSearchQuery("");
+                      }}
+                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                </div>
+
+                <span className="text-xs text-secondary font-medium">
+                  Showing {filteredProducts.length} of {products.length} products
+                </span>
               </div>
 
               {/* Product Table */}
@@ -1625,11 +1967,20 @@ export default function AdminDashboardPage() {
                           }
                           className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
                         >
-                          <option value="visiting-cards">visiting-cards</option>
-                          <option value="t-shirts">t-shirts</option>
-                          <option value="banner-poster">banner-poster</option>
-                          <option value="mugs-drinkware">mugs-drinkware</option>
-                          <option value="stickers">stickers</option>
+                          {Array.from(
+                            new Set([
+                              "visiting-cards",
+                              "t-shirts",
+                              "banner-poster",
+                              "mugs-drinkware",
+                              "stickers",
+                              ...productCategories.filter((c) => c !== "All"),
+                            ])
+                          ).map((slug) => (
+                            <option key={slug} value={slug}>
+                              {slug}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div>
@@ -2380,7 +2731,7 @@ export default function AdminDashboardPage() {
                 <div>
                   <h2 className="text-2xl font-bold text-on-surface">Design Templates Management</h2>
                   <p className="text-sm text-secondary mt-1">
-                    Manage front & back design images and pricing as per unit for every template.
+                    Manage front &amp; back design images for every template.
                   </p>
                 </div>
                 <button
@@ -2421,8 +2772,6 @@ export default function AdminDashboardPage() {
                         <th className="py-3.5 px-5">Design Preview</th>
                         <th className="py-3.5 px-5">Template Title & Category</th>
                         <th className="py-3.5 px-5">Template Size (mm)</th>
-                        <th className="py-3.5 px-5">Base Price</th>
-                        <th className="py-3.5 px-5">Pricing As Per Unit</th>
                         <th className="py-3.5 px-5">Status</th>
                         <th className="py-3.5 px-5 text-right">Actions</th>
                       </tr>
@@ -2474,8 +2823,6 @@ export default function AdminDashboardPage() {
                                 {t.size || "85mm x 55mm"}
                               </span>
                             </td>
-                            <td className="py-4 px-5 font-semibold text-on-surface">{t.price || "₹200.00"}</td>
-                            <td className="py-4 px-5 font-semibold text-primary">{t.unitPrice || "₹2.00 each / 100 units"}</td>
                             <td className="py-4 px-5">
                               <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                                 t.isActive !== false
@@ -2504,7 +2851,7 @@ export default function AdminDashboardPage() {
                         })}
                       {templates.filter((t) => templateFilter === "All" || t.categorySlug === templateFilter).length === 0 && (
                         <tr>
-                          <td colSpan="7" className="text-center py-10 text-secondary">
+                          <td colSpan="5" className="text-center py-10 text-secondary">
                             No templates match the selected category. Click &quot;Add Template&quot; above to create one.
                           </td>
                         </tr>
@@ -2525,7 +2872,7 @@ export default function AdminDashboardPage() {
                     {editingTemplateId ? "Edit Design Template" : "Create New Design Template"}
                   </h2>
                   <p className="text-sm text-secondary mt-1">
-                    Set Front & Back artwork URLs and exact Pricing As Per Unit.
+                    Set Front &amp; Back artwork URLs and template dimensions.
                   </p>
                 </div>
                 <div className="flex gap-3 flex-wrap items-center">
@@ -2610,35 +2957,6 @@ export default function AdminDashboardPage() {
                         placeholder='e.g. 85mm x 55mm or 90mm x 50mm'
                         className="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
                       />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
-                          Base Price *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={templateForm.price}
-                          onChange={(e) => setTemplateForm({ ...templateForm, price: e.target.value })}
-                          placeholder="e.g. ₹200.00"
-                          className="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
-                          Pricing As Per Unit *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={templateForm.unitPrice}
-                          onChange={(e) => setTemplateForm({ ...templateForm, unitPrice: e.target.value })}
-                          placeholder="e.g. ₹2.00 each / 100 units"
-                          className="w-full px-4 py-2.5 rounded-lg border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:border-primary font-semibold"
-                        />
-                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -3217,6 +3535,443 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
+          {/* TAB: GRAPHIC SERVICES */}
+          {activeTab === "graphic-products" && (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-on-surface">Graphic Design Services</h2>
+                  <p className="text-sm text-secondary mt-1">
+                    Separate backend catalog (`/api/graphic-products`) — packages, revisions, and digital deliverables.
+                  </p>
+                </div>
+                <button
+                  onClick={handleOpenAddGraphicProduct}
+                  className="flex items-center gap-2 bg-primary text-on-primary px-6 py-2.5 rounded-lg hover:brightness-110 transition-all font-medium text-sm shadow-sm cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px]">add</span>
+                  <span>Add Graphic Service</span>
+                </button>
+              </div>
+
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-wrap gap-3 items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center">
+                  <div className="relative">
+                    <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">
+                      search
+                    </span>
+                    <input
+                      type="text"
+                      value={graphicProductSearch}
+                      onChange={(e) => setGraphicProductSearch(e.target.value)}
+                      placeholder="Search graphic service..."
+                      className="bg-surface-container-low border border-outline-variant rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-primary w-56"
+                    />
+                  </div>
+                  <select
+                    value={graphicProductFilter}
+                    onChange={(e) => setGraphicProductFilter(e.target.value)}
+                    className="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs font-medium text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+                  >
+                    <option value="All">All Graphic Categories ({graphicProducts.length})</option>
+                    {Array.from(new Set(graphicProducts.map((g) => g.categorySlug).filter(Boolean))).map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat} ({graphicProducts.filter((g) => g.categorySlug === cat).length})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <span className="text-xs text-secondary font-medium">
+                  {graphicProducts.length} total graphic services
+                </span>
+              </div>
+
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-surface-container text-secondary font-semibold text-xs uppercase tracking-wider">
+                      <tr>
+                        <th className="py-3.5 px-5">Service</th>
+                        <th className="py-3.5 px-5">Category</th>
+                        <th className="py-3.5 px-5">Turnaround</th>
+                        <th className="py-3.5 px-5">Revisions</th>
+                        <th className="py-3.5 px-5">Deliverables</th>
+                        <th className="py-3.5 px-5">Price</th>
+                        <th className="py-3.5 px-5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {graphicProducts
+                        .filter((g) => {
+                          const matchesCat =
+                            graphicProductFilter === "All" || g.categorySlug === graphicProductFilter;
+                          const q = graphicProductSearch.toLowerCase();
+                          const matchesQ =
+                            !q ||
+                            (g.name || "").toLowerCase().includes(q) ||
+                            (g.categorySlug || "").toLowerCase().includes(q);
+                          return matchesCat && matchesQ;
+                        })
+                        .map((gp) => (
+                          <tr key={gp.id || gp._id} className="hover:bg-surface-container-low transition-colors">
+                            <td className="py-4 px-5">
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={gp.image || "https://images.unsplash.com/photo-1626785774573-4b799315345d?w=200&q=80"}
+                                  alt={gp.name}
+                                  className="w-11 h-11 rounded-lg object-cover border border-outline-variant shrink-0"
+                                />
+                                <div>
+                                  <p className="font-semibold text-on-surface">{gp.name}</p>
+                                  <p className="text-xs text-secondary font-mono">{gp.id}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-4 px-5">
+                              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant">
+                                {gp.categorySlug}
+                              </span>
+                            </td>
+                            <td className="py-4 px-5 text-xs text-secondary">{gp.turnaround || "3-5 Business Days"}</td>
+                            <td className="py-4 px-5 text-xs font-semibold text-on-surface">{gp.revisionsIncluded ?? 3}</td>
+                            <td className="py-4 px-5 text-xs text-secondary">
+                              {Array.isArray(gp.deliverables) ? gp.deliverables.join(", ") : "AI, SVG, PNG"}
+                            </td>
+                            <td className="py-4 px-5 font-bold text-on-surface">
+                              {gp.price || `₹${gp.numericPrice || 0}`}
+                            </td>
+                            <td className="py-4 px-5 text-right space-x-2">
+                              <button
+                                onClick={() => handleOpenEditGraphicProduct(gp)}
+                                className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-semibold cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleDeleteGraphicProduct(gp.id || gp._id)}
+                                className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      {graphicProducts.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="py-12 text-center text-secondary text-sm">
+                            No graphic services found yet. Click &ldquo;Add Graphic Service&rdquo; to create one.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB: GRAPHIC SERVICE ADD/EDIT */}
+          {activeTab === "graphic-product-detail" && (
+            <div className="space-y-6 animate-fadeIn max-w-3xl">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setActiveTab("graphic-products")}
+                  className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                </button>
+                <div>
+                  <h2 className="text-2xl font-bold text-on-surface">
+                    {editingGraphicProductId ? "Edit Graphic Service" : "Add Graphic Service"}
+                  </h2>
+                  <p className="text-sm text-secondary">
+                    Stored separately in MongoDB `GraphicProduct` collection.
+                  </p>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleSaveGraphicProduct}
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Service Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={graphicProductForm.name}
+                      onChange={(e) => setGraphicProductForm({ ...graphicProductForm, name: e.target.value })}
+                      placeholder="e.g. Minimalist Brand Logo Package"
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Graphic Category *
+                    </label>
+                    <select
+                      value={graphicProductForm.categorySlug}
+                      onChange={(e) =>
+                        setGraphicProductForm({ ...graphicProductForm, categorySlug: e.target.value })
+                      }
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    >
+                      <option value="logo-identity-design">logo-identity-design</option>
+                      <option value="graphic-design">graphic-design</option>
+                      <option value="web-design">web-design</option>
+                      <option value="digital-marketing">digital-marketing</option>
+                      <option value="outdoor-signage">outdoor-signage</option>
+                      <option value="print-design">print-design</option>
+                      <option value="Product-Merchandize">Product-Merchandize</option>
+                      <option value="Art-Illustration">Art-Illustration</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Starting Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={graphicProductForm.price}
+                      onChange={(e) => setGraphicProductForm({ ...graphicProductForm, price: e.target.value })}
+                      placeholder="1499"
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Turnaround Time
+                    </label>
+                    <input
+                      type="text"
+                      value={graphicProductForm.turnaround}
+                      onChange={(e) => setGraphicProductForm({ ...graphicProductForm, turnaround: e.target.value })}
+                      placeholder="3-5 Business Days"
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Included Revisions
+                    </label>
+                    <input
+                      type="number"
+                      value={graphicProductForm.revisionsIncluded}
+                      onChange={(e) =>
+                        setGraphicProductForm({ ...graphicProductForm, revisionsIncluded: e.target.value })
+                      }
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Deliverables (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={graphicProductForm.deliverables}
+                      onChange={(e) =>
+                        setGraphicProductForm({ ...graphicProductForm, deliverables: e.target.value })
+                      }
+                      placeholder="AI, SVG, PNG, PDF"
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                      Status
+                    </label>
+                    <select
+                      value={graphicProductForm.status}
+                      onChange={(e) => setGraphicProductForm({ ...graphicProductForm, status: e.target.value })}
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                    >
+                      <option value="Published">Published</option>
+                      <option value="Draft">Draft</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                    Cover Image URL
+                  </label>
+                  <input
+                    type="text"
+                    value={graphicProductForm.image}
+                    onChange={(e) => setGraphicProductForm({ ...graphicProductForm, image: e.target.value })}
+                    placeholder="https://..."
+                    className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-secondary uppercase tracking-wider mb-1.5">
+                    Service Description
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={graphicProductForm.description}
+                    onChange={(e) =>
+                      setGraphicProductForm({ ...graphicProductForm, description: e.target.value })
+                    }
+                    className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("graphic-products")}
+                    className="px-5 py-2.5 rounded-lg bg-surface-container text-sm font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:brightness-110 cursor-pointer"
+                  >
+                    {editingGraphicProductId ? "Update Service" : "Save Graphic Service"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* TAB: GRAPHIC ORDERS */}
+          {activeTab === "graphic-orders" && (
+            <div className="space-y-6 animate-fadeIn">
+              <div>
+                <h2 className="text-2xl font-bold text-on-surface">Graphic Design Orders</h2>
+                <p className="text-sm text-secondary mt-1">
+                  Separate design workflow (`/api/graphic-orders`) — briefs, revisions, designer assignment, and digital deliverables.
+                </p>
+              </div>
+
+              <div className="border-b border-outline-variant flex flex-wrap gap-5 text-sm font-medium">
+                {[
+                  "All",
+                  "Brief Submitted",
+                  "In Design",
+                  "Concept Review",
+                  "Revision Requested",
+                  "Final Delivered",
+                  "Completed",
+                ].map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setGraphicOrderStatusFilter(status)}
+                    className={`pb-3 border-b-2 transition-all cursor-pointer ${
+                      graphicOrderStatusFilter === status
+                        ? "border-primary text-primary font-bold"
+                        : "border-transparent text-secondary hover:text-on-surface"
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-surface-container text-secondary font-semibold text-xs uppercase tracking-wider">
+                      <tr>
+                        <th className="py-3.5 px-5">Order ID</th>
+                        <th className="py-3.5 px-5">Client</th>
+                        <th className="py-3.5 px-5">Service & Tier</th>
+                        <th className="py-3.5 px-5">Revisions</th>
+                        <th className="py-3.5 px-5">Designer</th>
+                        <th className="py-3.5 px-5">Status</th>
+                        <th className="py-3.5 px-5 text-right">Total</th>
+                        <th className="py-3.5 px-5 text-right">Brief</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {graphicOrders
+                        .filter(
+                          (o) =>
+                            graphicOrderStatusFilter === "All" ||
+                            o.status === graphicOrderStatusFilter
+                        )
+                        .map((gOrd) => {
+                          const goid = gOrd.orderId || gOrd._id;
+                          return (
+                            <tr key={goid} className="hover:bg-surface-container-low transition-colors">
+                              <td className="py-4 px-5 font-bold text-primary">{goid}</td>
+                              <td className="py-4 px-5">
+                                <p className="font-semibold text-on-surface">
+                                  {gOrd.customer?.name || "Client"}
+                                </p>
+                                <p className="text-xs text-secondary">
+                                  {gOrd.brief?.brandName || gOrd.customer?.email || ""}
+                                </p>
+                              </td>
+                              <td className="py-4 px-5">
+                                <p className="font-medium text-on-surface">{gOrd.serviceName}</p>
+                                <p className="text-xs text-secondary">{gOrd.packageTier || "Standard"}</p>
+                              </td>
+                              <td className="py-4 px-5 text-xs font-semibold">
+                                {gOrd.revisionsUsed ?? 0} / {gOrd.revisionsAllowed ?? 3}
+                              </td>
+                              <td className="py-4 px-5 text-xs text-secondary">
+                                {gOrd.assignedDesigner || "Unassigned"}
+                              </td>
+                              <td className="py-4 px-5">
+                                <select
+                                  value={gOrd.status || "Brief Submitted"}
+                                  onChange={(e) =>
+                                    handleGraphicOrderUpdate(goid, { status: e.target.value })
+                                  }
+                                  className="bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 text-xs font-semibold focus:outline-none cursor-pointer"
+                                >
+                                  <option value="Brief Submitted">Brief Submitted</option>
+                                  <option value="In Design">In Design</option>
+                                  <option value="Concept Review">Concept Review</option>
+                                  <option value="Revision Requested">Revision Requested</option>
+                                  <option value="Final Delivered">Final Delivered</option>
+                                  <option value="Completed">Completed</option>
+                                  <option value="Cancelled">Cancelled</option>
+                                </select>
+                              </td>
+                              <td className="py-4 px-5 text-right font-bold text-on-surface">
+                                ₹{Number(gOrd.total || 0).toLocaleString()}
+                              </td>
+                              <td className="py-4 px-5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedGraphicOrder(gOrd)}
+                                  className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-bold text-xs hover:brightness-110 cursor-pointer"
+                                >
+                                  View Brief
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      {graphicOrders.length === 0 && (
+                        <tr>
+                          <td colSpan={8} className="py-12 text-center text-secondary text-sm">
+                            No graphic design orders yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* TAB 5: USER MANAGEMENT */}
           {activeTab === "users" && (
             <div className="space-y-6 animate-fadeIn">
@@ -3340,6 +4095,74 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* ORDER DETAILS & VECTOR ARTWORK EPS / JPG EXPORT MODAL */}
+        {selectedGraphicOrder && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-surface border border-outline-variant rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+              <div className="flex justify-between items-start border-b border-outline-variant pb-4">
+                <div>
+                  <h3 className="text-xl font-bold text-on-surface">
+                    Graphic Brief — {selectedGraphicOrder.orderId}
+                  </h3>
+                  <p className="text-xs text-secondary mt-1">
+                    {selectedGraphicOrder.serviceName} ({selectedGraphicOrder.packageTier || "Standard"})
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedGraphicOrder(null)}
+                  className="p-1.5 rounded-lg hover:bg-surface-container cursor-pointer"
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="bg-surface-container-low p-3.5 rounded-xl">
+                  <p className="text-xs font-semibold text-secondary uppercase">Client</p>
+                  <p className="font-semibold text-on-surface mt-1">{selectedGraphicOrder.customer?.name}</p>
+                  <p className="text-xs text-secondary">{selectedGraphicOrder.customer?.email}</p>
+                  {selectedGraphicOrder.customer?.company && (
+                    <p className="text-xs text-secondary">{selectedGraphicOrder.customer.company}</p>
+                  )}
+                </div>
+                <div className="bg-surface-container-low p-3.5 rounded-xl">
+                  <p className="text-xs font-semibold text-secondary uppercase">Assigned Designer</p>
+                  <input
+                    type="text"
+                    value={selectedGraphicOrder.assignedDesigner || ""}
+                    onChange={(e) =>
+                      handleGraphicOrderUpdate(selectedGraphicOrder.orderId || selectedGraphicOrder._id, {
+                        assignedDesigner: e.target.value,
+                      })
+                    }
+                    placeholder="Designer name..."
+                    className="mt-1.5 w-full bg-surface border border-outline-variant rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-surface-container-low p-4 rounded-xl space-y-2 text-sm">
+                <p className="text-xs font-semibold text-secondary uppercase">Design Brief Details</p>
+                <p><strong>Brand Name:</strong> {selectedGraphicOrder.brief?.brandName || "—"}</p>
+                <p><strong>Tagline:</strong> {selectedGraphicOrder.brief?.tagline || "—"}</p>
+                <p><strong>Industry:</strong> {selectedGraphicOrder.brief?.industry || "—"}</p>
+                <p><strong>Target Audience:</strong> {selectedGraphicOrder.brief?.targetAudience || "—"}</p>
+                <p><strong>Color Preferences:</strong> {selectedGraphicOrder.brief?.colorPreferences || "—"}</p>
+                <p><strong>Style Notes:</strong> {selectedGraphicOrder.brief?.styleNotes || "—"}</p>
+              </div>
+
+              {Array.isArray(selectedGraphicOrder.revisionNotes) &&
+                selectedGraphicOrder.revisionNotes.length > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl text-sm space-y-1">
+                    <p className="text-xs font-bold text-amber-800 uppercase">Revision Notes</p>
+                    {selectedGraphicOrder.revisionNotes.map((note, idx) => (
+                      <p key={idx} className="text-xs text-amber-900">• {note}</p>
+                    ))}
+                  </div>
+                )}
+            </div>
+          </div>
+        )}
+
         {selectedOrder && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
             <div className="max-w-4xl w-full bg-white rounded-3xl p-6 sm:p-8 shadow-2xl relative border border-slate-200 max-h-[92vh] flex flex-col my-auto text-slate-900">
