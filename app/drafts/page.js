@@ -190,7 +190,8 @@ export default function DraftsPage() {
                         alt={draft.title}
                         className="max-h-[160px] object-contain rounded-xl shadow-md group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => {
-                          e.currentTarget.src = '/home/visiting-cards/card-stack.png'
+                          e.currentTarget.onerror = null
+                          e.currentTarget.src = '/categories/categories (3).webp'
                         }}
                       />
                     ) : (

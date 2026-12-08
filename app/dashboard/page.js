@@ -481,10 +481,13 @@ export default function UserDashboardPage() {
                       <div>
                         <div className="h-36 bg-white rounded-xl border border-gray-100 flex items-center justify-center p-3 mb-3 overflow-hidden">
                           <img
-                            src={draft.previewImage || draft.image || '/home/visiting-cards/card-stack.png'}
+                            src={draft.previewImage || draft.image || '/categories/categories (3).webp'}
                             alt={draft.title}
                             className="max-h-full max-w-full object-contain"
-                            onError={(e) => { e.currentTarget.src = '/home/visiting-cards/card-stack.png' }}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = '/categories/categories (3).webp'
+                            }}
                           />
                         </div>
                         <h4 className="font-extrabold text-gray-900 text-sm line-clamp-1">{draft.title}</h4>

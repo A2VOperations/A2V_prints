@@ -511,7 +511,7 @@ function StudioEditorContent() {
     } catch (e) { }
 
     const draftId = activeDraftId || searchParams?.get('draftId') || `draft_${Date.now()}`;
-    const frontImg = frontElements.find(e => e.type === 'image')?.url || '/home/visiting-cards/card-stack.png';
+    const frontImg = frontElements.find(e => e.type === 'image')?.url || '/categories/categories (3).webp';
     const title = searchParams?.get('templateTitle') || productOptions.category || 'Custom Studio Design Draft';
 
     const draftItem = {
@@ -5362,7 +5362,7 @@ function StudioEditorContent() {
                           quality: productOptions.quality || productOptions.stock || 'Standard Matte (300 gsm)',
                           style: productOptions.style || (isBackCustomized ? 'Double Sided Custom Print' : 'Single Sided Custom Print'),
                           customSelections: customSelectionsList,
-                          image: frontElements.find(e => e.type === 'image')?.url || '/home/visiting-cards/card-stack.png',
+                          image: frontElements.find(e => e.type === 'image')?.url || '/categories/categories (3).webp',
                           quantity: 1,
                           customDesign: {
                             frontElements,

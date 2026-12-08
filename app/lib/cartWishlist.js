@@ -74,7 +74,7 @@ function pruneLargeDataUrls(value, maxLen = 30000) {
     const out = {}
     for (const [k, v] of Object.entries(value)) {
       if ((k === 'image' || k === 'previewImage') && typeof v === 'string' && v.startsWith('data:image') && v.length > maxLen) {
-        out[k] = '/home/visiting-cards/card-stack.png'
+        out[k] = '/categories/categories (3).webp'
       } else {
         out[k] = pruneLargeDataUrls(v, maxLen)
       }
@@ -211,8 +211,8 @@ export function saveDraft(userId, item) {
     id: draftId,
     title: item.title || item.name || 'Custom Studio Design Draft',
     updatedAt: new Date().toISOString(),
-    image: item.image || item.previewImage || '/home/visiting-cards/card-stack.png',
-    previewImage: item.previewImage || item.image || '/home/visiting-cards/card-stack.png',
+    image: item.image || item.previewImage || '/categories/categories (3).webp',
+    previewImage: item.previewImage || item.image || '/categories/categories (3).webp',
     productId: item.productId || `custom_draft_${Date.now()}`,
     templateId: item.templateId || null,
     frontElements: item.frontElements || item.customDesign?.frontElements || [],
@@ -261,7 +261,7 @@ export function moveToCartFromDraft(userId, item) {
     qtyOption: (item.productOptions?.quantity || '250 cards').split(' -')[0],
     quality: item.productOptions?.quality || item.productOptions?.stock || 'Standard Matte (300 gsm)',
     style: item.productOptions?.style || (item.isBackCustomized ? 'Double Sided Custom Print' : 'Single Sided Custom Print'),
-    image: item.previewImage || item.image || '/home/visiting-cards/card-stack.png',
+    image: item.previewImage || item.image || '/categories/categories (3).webp',
     quantity: 1,
     customDesign: {
       frontElements: item.frontElements || [],
