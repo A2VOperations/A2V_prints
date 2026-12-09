@@ -182,24 +182,6 @@ function AllCategoriesContent() {
         <div className="rounded-3xl bg-linear-to-r from-[#FEEFEF] via-[#FCECEE] to-[#F8E7F5] p-6 sm:p-10 lg:p-12 border border-pink-100/60 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
       
-            {/* <div className="lg:col-span-7 space-y-5">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 leading-[1.15] tracking-tight">
-                Explore Our Complete <br />
-                <span className="text-[#FF4A17]">Graphic Design Catalog.</span>
-              </h1>
-              <p className="text-slate-600 text-xs sm:text-sm lg:text-base leading-relaxed max-w-xl">
-                Browse 8 design categories and 50+ custom graphic design services, from logos and brand kits to packaging and signage.
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  onClick={() => showToast('Upload Design feature initiated! Upload your custom artwork.')}
-                  className="px-6 py-3 rounded-xl bg-linear-to-r from-[#FF551D] to-[#FF0055] hover:opacity-95 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
-                >
-                  Upload Design
-                </button>
-              </div>
-            </div> */}
-
             {/* Right Banner Image */}
             <div className="lg:col-span-5">
               <div className="aspect-[16/10] rounded-2xl overflow-hidden shadow-lg bg-white border border-white/60">

@@ -218,29 +218,10 @@ export default function Hero() {
       <div className="absolute top-10 left-10 w-72 h-72 bg-[#ffd1b3]/20 rounded-full blur-3xl pointer-events-none -z-10" />
       <div className="absolute bottom-10 right-10 w-96 h-96 bg-[#ffb3d9]/20 rounded-full blur-3xl pointer-events-none -z-10" />
 
-      <h1 className='absolute text-9xl top-10 right-1/5 z-0 opacity-30 [-webkit-text-stroke:1px_#f6b48e] text-transparent uppercase font-black tracking-[0.2rem]'>A2V Prints</h1>
-
-      {/* Floating Decorative Shapes from public/hero */}
-
-      <img ref={blueShapeRef} src="/hero/blue-shape.svg" alt="" className="absolute bottom-60 right-20  w-70 h-70 pointer-events-none z-0 will-change-transform" />
-      <img ref={parpaleShapeRef} src="/hero/parpale-shape.svg" alt="" className="absolute bottom-10 right-35 w-80 h-80 pointer-events-none z-0 will-change-transform" />
-      <img ref={redDotRef} src="/hero/red-dot.svg" alt="" className="absolute bottom-70 right-28 w-6 h-6 pointer-events-none  z-0 will-change-transform" />
-      <img width={8} height={8} src="/hero/blue-dot.svg" alt="" className="absolute top-55 right-45 w-5 h-5 pointer-events-none z-0" />
-
-      <img ref={smallRedRef} src="/hero/small-red.svg" alt="" className="absolute bottom-30 right-130 w-6 h-6 pointer-events-none z-0 will-change-transform" />
-      <img src="/hero/small-parpale.svg" alt="" className="absolute top-23 right-25 w-8 h-8 pointer-events-none z-0" />
-      <img src="/hero/big-right-shape.png" alt="" className="absolute bottom-40 right-35 w-120 h-120 pointer-events-none z-0" />
-      <img src="/hero/9612bb8477774c46a273a5da0ba3d3f6.png" alt="" className="absolute bottom-65 right-25 w-50 h-40 animate-zoom-in-out" />
-      <img ref={card2Ref} src="/hero/Card2.png" alt="" className="absolute bottom-80 right-125 w-40 h-22 will-change-transform" />
-      <img
-        ref={cardRef}
-        src="/hero/Card1.png"
-        alt=""
-        className="absolute bottom-55 right-140 w-40 h-22 will-change-transform"
-      />
-
-
       <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <h1 className="hidden md:block absolute text-7xl lg:text-9xl -top-4 lg:-top-6 right-[18%] z-0 opacity-30 [-webkit-text-stroke:1px_#f6b48e] text-transparent uppercase font-black tracking-[0.2rem] pointer-events-none">
+          A2V Prints
+        </h1>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center py-6 sm:py-8">
           {/* Left Column: Modern Text & CTA */}
           <div className="lg:col-span-7 z-10 flex flex-col items-start text-left pt-4 sm:pt-0">
@@ -359,11 +340,23 @@ export default function Hero() {
 
           {/* Right Column: Hero Visual Graphic */}
           <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end z-10">
-            <div className="relative w-full max-w-[600px] flex items-center justify-center">
+            <div className="relative w-full max-w-[560px] flex items-center justify-center">
+              {/* Floating Decorative Shapes & Cards anchored to the visual container */}
+              <img ref={blueShapeRef} src="/hero/blue-shape.svg" alt="" className="absolute bottom-[32%] right-0 w-[50%] h-auto pointer-events-none z-0 will-change-transform" />
+              <img ref={parpaleShapeRef} src="/hero/parpale-shape.svg" alt="" className="absolute -bottom-[14%] right-[11%] w-[57%] h-auto pointer-events-none z-0 will-change-transform" />
+              <img ref={redDotRef} src="/hero/red-dot.svg" alt="" className="absolute bottom-[42%] right-[6%] w-[4.3%] h-auto pointer-events-none z-0 will-change-transform" />
+              <img width={8} height={8} src="/hero/blue-dot.svg" alt="" className="absolute top-[25%] right-[18%] w-[3.6%] h-auto pointer-events-none z-0" />
+              <img ref={smallRedRef} src="/hero/small-red.svg" alt="" className="absolute bottom-[4%] right-[79%] w-[4.3%] h-auto pointer-events-none z-0 will-change-transform" />
+              <img src="/hero/small-parpale.svg" alt="" className="absolute top-[-3%] right-[4%] w-[5.7%] h-auto pointer-events-none z-0" />
+              <img src="/hero/big-right-shape.png" alt="" className="absolute bottom-[8%] right-[11%] w-[86%] aspect-square pointer-events-none z-0" />
+              <img src="/hero/9612bb8477774c46a273a5da0ba3d3f6.png" alt="" className="absolute bottom-[38%] right-[4%] w-[36%] h-auto pointer-events-none z-0 animate-zoom-in-out" />
+              <img ref={card2Ref} src="/hero/Card2.png" alt="" className="absolute bottom-[50%] right-[75%] w-[28.5%] h-auto pointer-events-none z-[5] will-change-transform" />
+              <img ref={cardRef} src="/hero/Card1.png" alt="" className="absolute bottom-[25%] right-[86%] w-[28.5%] h-auto pointer-events-none z-[5] will-change-transform" />
+
               <img
                 src="/hero/Picture2.png"
                 alt="Product Design & Printing Catalog - Bottles, Mugs, Business Cards"
-                className="w-full h-auto max-h-[460px] object-contain drop-shadow-2xl transition-transform duration-500 hover:scale-[1.02]"
+                className="relative z-10 w-full h-auto max-h-[460px] object-contain drop-shadow-2xl transition-transform duration-500 hover:scale-[1.02]"
               />
             </div>
           </div>
