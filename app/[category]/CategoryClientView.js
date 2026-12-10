@@ -3,26 +3,116 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 
+/* -------------------------------------------------------------------------- */
+/*  Tokens + static filter definitions                                        */
+/* -------------------------------------------------------------------------- */
+
+const focusRing =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5348e2]';
+
+const inputClass =
+  'w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5348e2] focus:outline-none focus:ring-2 focus:ring-[#5348e2]/30';
+
+const PRICE_OPTIONS = [
+  { key: 'under500', label: 'Under ₹500' },
+  { key: '500to1000', label: '₹500 – ₹1,000' },
+  { key: '1000to2500', label: '₹1,000 – ₹2,500' },
+  { key: 'above2500', label: 'Above ₹2,500' },
+];
+
+const TAG_OPTIONS = [
+  { key: 'bestseller', label: 'Bestseller' },
+  { key: 'popular', label: 'Popular choice' },
+  { key: 'trending', label: 'New & trending' },
+  { key: 'featured', label: 'Featured' },
+  { key: 'premium', label: 'Premium quality' },
+];
+
+const TYPE_OPTIONS = [
+  { key: 'printing', label: 'Printing & physical' },
+  { key: 'graphic', label: 'Graphic design service' },
+  { key: 'custom', label: 'Custom & bespoke' },
+];
+
+const EMPTY_FILTERS = { pricePresets: [], minPrice: '', maxPrice: '', tags: [], types: [] };
+
+const icons = {
+  search: 'M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z',
+  close: 'M6 6l12 12M18 6L6 18',
+  sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
+};
+
+function Icon({ name, className = 'h-4 w-4' }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+
+function Badge({ children }) {
+  return (
+    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700 ring-1 ring-inset ring-orange-200">
+      {children}
+    </span>
+  );
+}
+
+function FilterGroup({ title, id, children }) {
+  return (
+    <div role="group" aria-labelledby={id} className="border-t border-slate-200 py-5 first:border-t-0 first:pt-0">
+      <p id={id} className="mb-3 text-sm font-semibold text-slate-900">
+        {title}
+      </p>
+      <div className="space-y-2.5">{children}</div>
+    </div>
+  );
+}
+
+function CheckRow({ label, count, checked, onChange }) {
+  return (
+    <label className="flex cursor-pointer select-none items-center justify-between gap-3 text-sm text-slate-700 hover:text-slate-900">
+      <span className="flex items-center gap-2.5">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onChange}
+          className="h-4 w-4 rounded border-slate-300 accent-[#5348e2]"
+        />
+        {label}
+      </span>
+      <span className="text-sm tabular-nums text-slate-400">{count}</span>
+    </label>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page                                                                      */
+/* -------------------------------------------------------------------------- */
+
 export default function CategoryClientView({ category, slug, initialProducts = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [toastMessage, setToastMessage] = useState(null);
   const [sortBy, setSortBy] = useState('Recommended');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const [filters, setFilters] = useState({
-    pricePresets: [],
-    minPrice: '',
-    maxPrice: '',
-    tags: [],
-    types: [],
-  });
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
 
-  const toggleArrayFilter = (category, value) => {
+  const toggleArrayFilter = (key, value) => {
     setFilters((prev) => {
-      const current = prev[category] || [];
+      const current = prev[key] || [];
       const updated = current.includes(value)
         ? current.filter((item) => item !== value)
         : [...current, value];
-      return { ...prev, [category]: updated };
+      return { ...prev, [key]: updated };
     });
   };
 
@@ -31,13 +121,7 @@ export default function CategoryClientView({ category, slug, initialProducts = [
   };
 
   const clearAll = () => {
-    setFilters({
-      pricePresets: [],
-      minPrice: '',
-      maxPrice: '',
-      tags: [],
-      types: [],
-    });
+    setFilters(EMPTY_FILTERS);
     setSearchQuery('');
   };
 
@@ -156,275 +240,251 @@ export default function CategoryClientView({ category, slug, initialProducts = [
     return sorted;
   }, [baseServices, filters, sortBy]);
 
-  const heroHeadingMap = {
-    'logo-identity-design': { main: 'Build a Powerful', accent: 'Brand Identity.' },
-    'graphic-design': { main: 'Creative & Professional', accent: 'Graphic Design.' },
-    'web-design': { main: 'High-Converting', accent: 'Web & UI Design.' },
-    'digital-marketing': { main: 'Grow Your Business With', accent: 'Digital Marketing.' },
-    'outdoor-signage': { main: 'High Impact', accent: 'Outdoor Signage.' },
-    'print-design': { main: 'Make a Lasting', accent: 'Impression.' },
-    'Product-Merchandize': { main: 'Custom Branded', accent: 'Merchandise.' },
-    'Art-Illustration': { main: 'Unique Creative', accent: 'Illustrations.' },
-    'visiting-cards': { main: 'Make a Lasting', accent: 'First Impression.' },
-    'custom-tshirts': { main: 'Wear Your Brand,', accent: 'Own Your Style.' },
-    'flex-board': { main: 'High-Visibility', accent: 'Signage & Displays.' },
-    'banner-poster': { main: 'Bold, Beautiful', accent: 'Banners & Posters.' },
-    'packaging-labeling': { main: 'Package Your Brand', accent: 'Perfectly.' },
-    'mugs-drinkware': { main: 'Custom Mugs &', accent: 'Drinkware Gifts.' },
-    'hoodies-jackets': { main: 'Premium Custom', accent: 'Hoodies & Jackets.' },
-  };
-
-  const currentHero = heroHeadingMap[category?.slug || slug] || {
-    main: 'Make a Lasting',
-    accent: 'Impression.',
-  };
-
-  const isGraphicCat = Boolean(
-    (category && category.serviceType === 'graphic') ||
-    (initialProducts && initialProducts.some(p => p.serviceType === 'graphic')) ||
-    ['logo-identity-design', 'graphic-design', 'web-design', 'digital-marketing', 'outdoor-signage', 'print-design', 'Product-Merchandize', 'Art-Illustration', 'logo-design', 'flyer-design', 'brochure-design', 'social-media-graphics', 'poster-design', 'visiting-card-design', 'letterhead-design', 'packaging-design', 'graphics-categories'].includes((category?.slug || slug || '').toLowerCase())
-  );
-
   const title = category ? category.name : formatSlugTitle(slug);
   const description = category
     ? category.description
     : 'Choose your size, material, and finish to customize this product for your brand or event.';
 
-  const heroImg =
-    category?.image ||
-    'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=800&q=80';
+  const hrefFor = (service) =>
+    `/${category ? category.slug : service.categorySlug || slug}/${service.numericId ?? service.id}`;
+
+  /* Applied-filter chips (each one removable) */
+  const labelOf = (options, key) => options.find((o) => o.key === key)?.label || key;
+  const activeChips = [
+    ...filters.pricePresets.map((k) => ({ key: `price-${k}`, label: labelOf(PRICE_OPTIONS, k), remove: () => toggleArrayFilter('pricePresets', k) })),
+    ...(filters.minPrice !== '' ? [{ key: 'min', label: `Min ₹${filters.minPrice}`, remove: () => handlePriceInputChange('minPrice', '') }] : []),
+    ...(filters.maxPrice !== '' ? [{ key: 'max', label: `Max ₹${filters.maxPrice}`, remove: () => handlePriceInputChange('maxPrice', '') }] : []),
+    ...filters.tags.map((k) => ({ key: `tag-${k}`, label: labelOf(TAG_OPTIONS, k), remove: () => toggleArrayFilter('tags', k) })),
+    ...filters.types.map((k) => ({ key: `type-${k}`, label: labelOf(TYPE_OPTIONS, k), remove: () => toggleArrayFilter('types', k) })),
+    ...(searchQuery.trim() ? [{ key: 'q', label: `“${searchQuery.trim()}”`, remove: () => setSearchQuery('') }] : []),
+  ];
 
   return (
-    <div className="min-h-screen bg-[#FFFBF8] text-slate-800">
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-          <span className="text-sm font-semibold">{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Top Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
-        <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-          <Link href="/" className="hover:text-[#CC3B10] transition-colors">
+    <div className="min-h-screen bg-white text-slate-800">
+      <div className="mx-auto max-w-400 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500">
+          <Link href="/" className={`rounded-sm hover:text-slate-900 ${focusRing}`}>
             Home
           </Link>
-          <span>/</span>
-          <span className="text-slate-800">{title}</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="font-medium text-slate-900">
+            {title}
+          </span>
         </nav>
-      </div>
 
-      {/* Main Content Area: Sidebar Filters & Product Grid */}
-      <main className="px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Left Sidebar: Filters */}
-          <aside className="lg:col-span-1">
-            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xl sticky top-24">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-                  Filters
-                </h2>
-                <button
-                  onClick={clearAll}
-                  className="text-xs font-bold text-[#CC3B10] hover:underline"
-                >
-                  Reset All
-                </button>
-              </div>
+        {/* Page heading */}
+        <div className="mt-6 max-w-2xl">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
+          {description && <p className="mt-3 text-base leading-relaxed text-slate-600">{description}</p>}
+        </div>
 
-              {/* 1. Price Range Filter */}
-              <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Price Range</h3>
-                <div className="space-y-2.5 mb-4">
-                  {[
-                    { key: 'under500', label: 'Under ₹500' },
-                    { key: '500to1000', label: '₹500 - ₹1,000' },
-                    { key: '1000to2500', label: '₹1,000 - ₹2,500' },
-                    { key: 'above2500', label: 'Above ₹2,500' },
-                  ].map((p) => {
-                    const isChecked = filters.pricePresets.includes(p.key);
-                    return (
-                      <label key={p.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleArrayFilter('pricePresets', p.key)}
-                            className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                          />
-                          <span>{p.label}</span>
-                        </div>
-                        <span className="text-slate-400 text-[11px]">({getCount('price', p.key)})</span>
-                      </label>
-                    );
-                  })}
-                </div>
-
-                {/* Custom Min / Max Price Inputs */}
-                <div className="pt-2">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">Custom Range (₹)</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="number"
-                      placeholder="Min"
-                      value={filters.minPrice}
-                      onChange={(e) => handlePriceInputChange('minPrice', e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#CC3B10]"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Max"
-                      value={filters.maxPrice}
-                      onChange={(e) => handlePriceInputChange('maxPrice', e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#CC3B10]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. Tags Filter */}
-              <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Tags</h3>
-                <div className="space-y-2.5">
-                  {[
-                    { key: 'bestseller', label: 'Bestseller' },
-                    { key: 'popular', label: 'Popular Choice' },
-                    { key: 'trending', label: 'New & Trending' },
-                    { key: 'featured', label: 'Featured Items' },
-                    { key: 'premium', label: 'Premium Quality' },
-                  ].map((t) => {
-                    const isChecked = filters.tags.includes(t.key);
-                    return (
-                      <label key={t.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleArrayFilter('tags', t.key)}
-                            className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                          />
-                          <span>{t.label}</span>
-                        </div>
-                        <span className="text-slate-400 text-[11px]">({getCount('tag', t.key)})</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 3. Types Filter */}
-              <div className="pt-5">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Types</h3>
-                <div className="space-y-2.5">
-                  {[
-                    { key: 'printing', label: 'Printing & Physical' },
-                    { key: 'graphic', label: 'Graphic Design Service' },
-                    { key: 'custom', label: 'Custom & Bespoke' },
-                  ].map((tp) => {
-                    const isChecked = filters.types.includes(tp.key);
-                    return (
-                      <label key={tp.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleArrayFilter('types', tp.key)}
-                            className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
-                          />
-                          <span>{tp.label}</span>
-                        </div>
-                        <span className="text-slate-400 text-[11px]">({getCount('type', tp.key)})</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Right Column: Results Header & Grid */}
-          <div className="lg:col-span-3">
-            {/* Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-              <span className="text-xs sm:text-sm font-medium text-slate-600">
-                Showing <strong className="text-slate-900 font-bold">{categoryServices.length}</strong> results
-              </span>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-600">Sort by:</span>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="bg-white border border-slate-200 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#CC3B10] shadow-xs cursor-pointer"
-                >
-                  <option>Recommended</option>
-                  <option>Price: Low to High</option>
-                  <option>Price: High to Low</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Product Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {categoryServices.map((service, idx) => (
-                <div
-                  key={`${service.categorySlug || slug}-${service.id}-${idx}`}
-                  className="group bg-white rounded-3xl p-4 sm:p-5 border border-slate-100/90 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
-                >
-                  <div>
-                    {/* Image block with badges */}
-                    <Link
-                      href={`/${category ? category.slug : service.categorySlug || slug}/${service.numericId ?? service.id}`}
-                      className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-100 block mb-4"
-                    >
-                      <img
-                        src={service.image}
-                        alt={service.name}
-                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                      />
-                      {/* Price Tag Badge Top Right */}
-                      {service.price && (
-                        <span className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white text-[#CC3B10] font-extrabold text-[11px] shadow-sm">
-                          {service.price.toString().startsWith('From') ? service.price : `From ${service.price}`}
-                        </span>
-                      )}
-
-                      {/* Optional Popular/Trending Badge Top Left */}
-                      {service.badge && (
-                        <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/95 text-slate-700 font-bold text-[10px] shadow-sm">
-                          {service.badge}
-                        </span>
-                      )}
-                    </Link>
-
-                    {/* Title & Description */}
-                    <Link href={`/${category ? category.slug : service.categorySlug || slug}/${service.numericId ?? service.id}`}>
-                      <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#CC3B10] transition-colors leading-snug mb-1.5">
-                        {service.name}
-                      </h3>
-                    </Link>
-
-                    <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed mb-5">
-                      {service.desc}
-                    </p>
-                  </div>
-
-                  {/* Dark Navy CTA Button */}
-                  <Link
-                    href={`/${category ? category.slug : service.categorySlug || slug}/${service.numericId ?? service.id}`}
-                    className="w-full bg-[#031A30] hover:bg-[#0A2D4E] text-white font-bold py-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors shadow-xs"
-                  >
-                    <span>Start Designing</span>
-                    <span>→</span>
-                  </Link>
-                </div>
-              ))}
-            </div>
-
+        {/* Toolbar */}
+        <div className="mt-8 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search ${title.toLowerCase()}`}
+              aria-label={`Search ${title}`}
+              className={`${inputClass} pl-10`}
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((o) => !o)}
+              aria-expanded={filtersOpen}
+              aria-controls="filter-panel"
+              className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 hover:border-slate-400 lg:hidden ${focusRing}`}
+            >
+              <Icon name="sliders" />
+              Filters
+              {activeChips.length > 0 && (
+                <span className="rounded-full bg-[#5348e2] px-1.5 text-xs font-semibold tabular-nums text-white">
+                  {activeChips.length}
+                </span>
+              )}
+            </button>
+            <label htmlFor="sort-by" className="sr-only">
+              Sort by
+            </label>
+            <select
+              id="sort-by"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-[#5348e2] focus:outline-none focus:ring-2 focus:ring-[#5348e2]/30"
+            >
+              <option>Recommended</option>
+              <option>Price: Low to High</option>
+              <option>Price: High to Low</option>
+            </select>
           </div>
         </div>
-      </main>
+
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
+          {/* Filters */}
+          <aside
+            id="filter-panel"
+            className={`${filtersOpen ? 'block' : 'hidden'} border-b border-slate-200 pb-6 lg:sticky lg:top-24 lg:block lg:self-start lg:border-b-0 lg:pb-0`}
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">Filters</h2>
+              {activeChips.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className={`rounded-sm text-sm font-semibold text-[#5348e2] hover:text-[#4339c9] ${focusRing}`}
+                >
+                  Reset all
+                </button>
+              )}
+            </div>
+
+            <FilterGroup title="Price" id="filter-price">
+              {PRICE_OPTIONS.map((p) => (
+                <CheckRow
+                  key={p.key}
+                  label={p.label}
+                  count={getCount('price', p.key)}
+                  checked={filters.pricePresets.includes(p.key)}
+                  onChange={() => toggleArrayFilter('pricePresets', p.key)}
+                />
+              ))}
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <div>
+                  <label htmlFor="min-price" className="mb-1 block text-xs text-slate-500">
+                    Min (₹)
+                  </label>
+                  <input
+                    id="min-price"
+                    type="number"
+                    min="0"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={filters.minPrice}
+                    onChange={(e) => handlePriceInputChange('minPrice', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="max-price" className="mb-1 block text-xs text-slate-500">
+                    Max (₹)
+                  </label>
+                  <input
+                    id="max-price"
+                    type="number"
+                    min="0"
+                    inputMode="numeric"
+                    placeholder="Any"
+                    value={filters.maxPrice}
+                    onChange={(e) => handlePriceInputChange('maxPrice', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            </FilterGroup>
+
+            <FilterGroup title="Tags" id="filter-tags">
+              {TAG_OPTIONS.map((t) => (
+                <CheckRow
+                  key={t.key}
+                  label={t.label}
+                  count={getCount('tag', t.key)}
+                  checked={filters.tags.includes(t.key)}
+                  onChange={() => toggleArrayFilter('tags', t.key)}
+                />
+              ))}
+            </FilterGroup>
+
+            <FilterGroup title="Type" id="filter-types">
+              {TYPE_OPTIONS.map((tp) => (
+                <CheckRow
+                  key={tp.key}
+                  label={tp.label}
+                  count={getCount('type', tp.key)}
+                  checked={filters.types.includes(tp.key)}
+                  onChange={() => toggleArrayFilter('types', tp.key)}
+                />
+              ))}
+            </FilterGroup>
+          </aside>
+
+          {/* Results */}
+          <section aria-label="Results">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <p role="status" aria-live="polite" className="text-sm text-slate-600">
+                Showing <span className="font-semibold tabular-nums text-slate-900">{categoryServices.length}</span>{' '}
+                {categoryServices.length === 1 ? 'result' : 'results'}
+              </p>
+              {activeChips.length > 0 && (
+                <ul className="flex flex-wrap items-center gap-2">
+                  {activeChips.map((chip) => (
+                    <li key={chip.key}>
+                      <button
+                        type="button"
+                        onClick={chip.remove}
+                        aria-label={`Remove filter: ${chip.label}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border border-slate-300 py-1 pl-3 pr-2 text-sm text-slate-700 hover:border-slate-400 hover:text-slate-900 ${focusRing}`}
+                      >
+                        {chip.label}
+                        <Icon name="close" className="h-3.5 w-3.5 text-slate-400" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {categoryServices.length === 0 ? (
+              <div className="mt-8 rounded-xl border border-dashed border-slate-300 px-6 py-14 text-center">
+                <p className="text-base font-semibold text-slate-900">No products match these filters</p>
+                <p className="mt-1 text-sm text-slate-600">Try removing a filter or widening the price range.</p>
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className={`mt-5 inline-flex rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-900 hover:border-slate-400 hover:bg-slate-50 ${focusRing}`}
+                >
+                  Reset all filters
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+                {categoryServices.map((service, idx) => (
+                  <Link
+                    key={`${service.categorySlug || slug}-${service.id}-${idx}`}
+                    href={hrefFor(service)}
+                    className={`group block ${focusRing}`}
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100">
+                      <img
+                        src={service.image}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="mt-3 flex items-start justify-between gap-3">
+                      <h3 className="text-base font-semibold leading-snug text-slate-900 decoration-[#5348e2] decoration-2 underline-offset-4 group-hover:underline">
+                        {service.name}
+                      </h3>
+                      {service.badge && <Badge>{service.badge}</Badge>}
+                    </div>
+                    {service.price && (
+                      <p className="mt-1 text-sm font-medium text-slate-900">
+                        {service.price.toString().startsWith('From') ? service.price : `From ${service.price}`}
+                      </p>
+                    )}
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600">{service.desc}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
