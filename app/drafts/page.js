@@ -1,80 +1,87 @@
-'use client'
+"use client";
 
-import React, { useState, useEffect } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { getDrafts, removeFromDrafts, moveToCartFromDraft, clearDrafts } from '../lib/cartWishlist'
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  getDrafts,
+  removeFromDrafts,
+  moveToCartFromDraft,
+  clearDrafts,
+} from "../lib/cartWishlist";
 
 export default function DraftsPage() {
-  const router = useRouter()
-  const [user, setUser] = useState(null)
-  const [loadingAuth, setLoadingAuth] = useState(true)
-  const [drafts, setDrafts] = useState([])
-  const [toastMessage, setToastMessage] = useState('')
+  const router = useRouter();
+  const [user, setUser] = useState(null);
+  const [loadingAuth, setLoadingAuth] = useState(true);
+  const [drafts, setDrafts] = useState([]);
+  const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (msg) => {
-    setToastMessage(msg)
-    setTimeout(() => setToastMessage(''), 2800)
-  }
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 2800);
+  };
 
   useEffect(() => {
     async function checkAuth() {
       try {
-        const res = await fetch('/api/auth/me')
-        const data = await res.json()
-        const fetchedUser = data?.user || null
-        setUser(fetchedUser)
-        setDrafts(getDrafts(fetchedUser?.id || null))
+        const res = await fetch("/api/auth/me");
+        const data = await res.json();
+        const fetchedUser = data?.user || null;
+        setUser(fetchedUser);
+        setDrafts(getDrafts(fetchedUser?.id || null));
       } catch (err) {
-        setUser(null)
-        setDrafts(getDrafts(null))
+        setUser(null);
+        setDrafts(getDrafts(null));
       } finally {
-        setLoadingAuth(false)
+        setLoadingAuth(false);
       }
     }
-    checkAuth()
-  }, [])
+    checkAuth();
+  }, []);
 
   useEffect(() => {
-    const updateList = () => setDrafts(getDrafts(user?.id || null))
-    window.addEventListener('cart-draft-change', updateList)
-    window.addEventListener('cart-wishlist-change', updateList)
+    const updateList = () => setDrafts(getDrafts(user?.id || null));
+    window.addEventListener("cart-draft-change", updateList);
+    window.addEventListener("cart-wishlist-change", updateList);
     return () => {
-      window.removeEventListener('cart-draft-change', updateList)
-      window.removeEventListener('cart-wishlist-change', updateList)
-    }
-  }, [user])
+      window.removeEventListener("cart-draft-change", updateList);
+      window.removeEventListener("cart-wishlist-change", updateList);
+    };
+  }, [user]);
 
   const handleRemove = (id) => {
-    const uid = user?.id || null
-    const updated = removeFromDrafts(uid, id)
-    setDrafts(updated)
-    showToast('Draft removed successfully')
-  }
+    const uid = user?.id || null;
+    const updated = removeFromDrafts(uid, id);
+    setDrafts(updated);
+    showToast("Draft removed successfully");
+  };
 
   const handleAddToCart = (draft) => {
-    const uid = user?.id || null
-    moveToCartFromDraft(uid, draft)
-    setDrafts(getDrafts(uid))
-    showToast('Draft added to cart!')
-  }
+    const uid = user?.id || null;
+    moveToCartFromDraft(uid, draft);
+    setDrafts(getDrafts(uid));
+    showToast("Draft added to cart!");
+  };
 
   const handleClearAll = () => {
-    const uid = user?.id || null
-    clearDrafts(uid)
-    setDrafts([])
-    showToast('All drafts cleared')
-  }
+    const uid = user?.id || null;
+    clearDrafts(uid);
+    setDrafts([]);
+    showToast("All drafts cleared");
+  };
 
   if (loadingAuth) {
     return (
       <div className="min-h-[70vh] bg-gradient-to-b from-sky-50/50 via-white to-slate-50 flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-[#38bdf8] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-slate-500 animate-pulse">Loading your Saved Drafts...</p>
+          <p className="text-sm font-semibold text-slate-500 animate-pulse">
+            Loading your Saved Drafts...
+          </p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -87,7 +94,7 @@ export default function DraftsPage() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto space-y-8">
+      <div className="max-w-400 mx-auto space-y-8">
         {/* Header Title Section */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
@@ -100,7 +107,8 @@ export default function DraftsPage() {
               </h1>
             </div>
             <p className="text-slate-500 text-xs sm:text-sm mt-1">
-              Your customized editor designs, modified templates, and print drafts saved for quick editing and ordering.
+              Your customized editor designs, modified templates, and print
+              drafts saved for quick editing and ordering.
             </p>
           </div>
 
@@ -135,7 +143,12 @@ export default function DraftsPage() {
                 You have no saved drafts yet
               </h2>
               <p className="text-slate-500 text-xs sm:text-sm leading-relaxed max-w-md mx-auto">
-                Customize any business card, mug, t-shirt, or banner template in our Editor and click <strong className="text-slate-700">&quot;Save Draft&quot;</strong> to preserve your design progress here.
+                Customize any business card, mug, t-shirt, or banner template in
+                our Editor and click{" "}
+                <strong className="text-slate-700">
+                  &quot;Save Draft&quot;
+                </strong>{" "}
+                to preserve your design progress here.
               </p>
             </div>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -157,9 +170,9 @@ export default function DraftsPage() {
           /* Grid of Saved Drafts */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {drafts.map((draft) => {
-              const frontCount = draft.frontElements?.length || 0
-              const backCount = draft.backElements?.length || 0
-              const isDoubleSided = draft.isBackCustomized || backCount > 0
+              const frontCount = draft.frontElements?.length || 0;
+              const backCount = draft.backElements?.length || 0;
+              const isDoubleSided = draft.isBackCustomized || backCount > 0;
 
               return (
                 <div
@@ -169,7 +182,9 @@ export default function DraftsPage() {
                   {/* Draft Canvas Preview Box */}
                   <div className="relative bg-slate-100 p-6 flex items-center justify-center min-h-55 border-b border-slate-100 overflow-hidden">
                     <div className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur-xs px-3 py-1 rounded-full text-[10px] font-black uppercase text-slate-700 border border-slate-200 shadow-2xs">
-                      {isDoubleSided ? 'Double Sided Design' : 'Single Sided Design'}
+                      {isDoubleSided
+                        ? "Double Sided Design"
+                        : "Single Sided Design"}
                     </div>
 
                     <div className="absolute top-3 right-3 z-10">
@@ -190,14 +205,19 @@ export default function DraftsPage() {
                         alt={draft.title}
                         className="max-h-[160px] object-contain rounded-xl shadow-md group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => {
-                          e.currentTarget.onerror = null
-                          e.currentTarget.src = '/categories/categories (3).webp'
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src =
+                            "/categories/categories (3).webp";
                         }}
                       />
                     ) : (
                       <div className="w-48 h-28 rounded-xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
-                        <span className="text-[10px] text-slate-400 font-bold">Custom Canvas</span>
-                        <span className="text-xs font-bold text-slate-700 truncate">{draft.title}</span>
+                        <span className="text-[10px] text-slate-400 font-bold">
+                          Custom Canvas
+                        </span>
+                        <span className="text-xs font-bold text-slate-700 truncate">
+                          {draft.title}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -206,13 +226,21 @@ export default function DraftsPage() {
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div>
                       <h3 className="font-extrabold text-slate-900 text-base line-clamp-1">
-                        {draft.title || 'Custom Studio Draft'}
+                        {draft.title || "Custom Studio Draft"}
                       </h3>
                       <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                        <span>Card Size: <strong className="text-slate-700">{draft.size || '91.8mm x 53.8mm'}</strong></span>
+                        <span>
+                          Card Size:{" "}
+                          <strong className="text-slate-700">
+                            {draft.size || "91.8mm x 53.8mm"}
+                          </strong>
+                        </span>
                       </div>
                       <div className="text-[11px] text-slate-400 mt-1">
-                        Saved: {draft.updatedAt ? new Date(draft.updatedAt).toLocaleDateString() : 'Recently'}
+                        Saved:{" "}
+                        {draft.updatedAt
+                          ? new Date(draft.updatedAt).toLocaleDateString()
+                          : "Recently"}
                       </div>
                     </div>
 
@@ -235,11 +263,11 @@ export default function DraftsPage() {
                     </div>
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }

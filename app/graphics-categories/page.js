@@ -1,21 +1,29 @@
-'use client';
+"use client";
 
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useDatabaseData } from '../lib/useDatabaseData';
+import React, { useState, useMemo, useEffect, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useDatabaseData } from "../lib/useDatabaseData";
 
 function AllCategoriesContent() {
   const searchParams = useSearchParams();
-  const initialCategory = searchParams ? searchParams.get('category') : null;
+  const initialCategory = searchParams ? searchParams.get("category") : null;
   const { graphicCategories, graphicServicesList } = useDatabaseData();
 
-  const allCatalogServices = useMemo(() => [...graphicServicesList], [graphicServicesList]);
-  const allCatalogCategories = useMemo(() => [...graphicCategories], [graphicCategories]);
+  const allCatalogServices = useMemo(
+    () => [...graphicServicesList],
+    [graphicServicesList],
+  );
+  const allCatalogCategories = useMemo(
+    () => [...graphicCategories],
+    [graphicCategories],
+  );
 
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('recommended');
+  const [selectedCategory, setSelectedCategory] = useState(
+    initialCategory || "all",
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("recommended");
   const [selectedService, setSelectedService] = useState(null);
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const uploadedFile = uploadedFiles[0] || null;
@@ -38,8 +46,8 @@ function AllCategoriesContent() {
   };
 
   const clearAll = () => {
-    setSelectedCategory('all');
-    setSearchQuery('');
+    setSelectedCategory("all");
+    setSearchQuery("");
     setFilters({
       turnaround24: false,
       turnaround23: false,
@@ -53,10 +61,11 @@ function AllCategoriesContent() {
     });
   };
 
-  const [prevInitialCategory, setPrevInitialCategory] = useState(initialCategory);
+  const [prevInitialCategory, setPrevInitialCategory] =
+    useState(initialCategory);
   if (initialCategory !== prevInitialCategory) {
     setPrevInitialCategory(initialCategory);
-    setSelectedCategory(initialCategory || 'all');
+    setSelectedCategory(initialCategory || "all");
   }
 
   const showToast = (msg) => {
@@ -68,12 +77,13 @@ function AllCategoriesContent() {
   const baseServices = useMemo(() => {
     return allCatalogServices.filter((service) => {
       const matchesCategory =
-        selectedCategory === 'all' ||
+        selectedCategory === "all" ||
         service.categorySlug === selectedCategory ||
-        service.categoryName.toLowerCase().replace(/\s+/g, '-') === selectedCategory;
+        service.categoryName.toLowerCase().replace(/\s+/g, "-") ===
+          selectedCategory;
 
       const matchesSearch =
-        searchQuery.trim() === '' ||
+        searchQuery.trim() === "" ||
         service.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         service.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
         service.categoryName.toLowerCase().includes(searchQuery.toLowerCase());
@@ -83,40 +93,62 @@ function AllCategoriesContent() {
   }, [selectedCategory, searchQuery, allCatalogServices]);
 
   const matchesTurnaround = (item, key) => {
-    const t = (item.turnaround || '').toLowerCase();
-    if (key === 'turnaround24') return t.includes('24') || t.includes('hour');
-    if (key === 'turnaround23') return t.includes('2-3') || t.includes('48');
-    if (key === 'turnaround35') return t.includes('3-5') || t.includes('4-5') || t.includes('day');
+    const t = (item.turnaround || "").toLowerCase();
+    if (key === "turnaround24") return t.includes("24") || t.includes("hour");
+    if (key === "turnaround23") return t.includes("2-3") || t.includes("48");
+    if (key === "turnaround35")
+      return t.includes("3-5") || t.includes("4-5") || t.includes("day");
     return false;
   };
 
   const matchesDeliverable = (item, key) => {
     const dList = item.deliverables || [];
-    const text = dList.join(' ').toLowerCase();
-    if (key === 'vector') return text.includes('vector') || text.includes('ai') || text.includes('eps') || text.includes('svg');
-    if (key === 'printReady') return text.includes('print') || text.includes('pdf') || text.includes('cmyk');
-    if (key === 'sourceFile') return text.includes('source') || text.includes('psd') || text.includes('figma') || text.includes('word') || text.includes('docx');
+    const text = dList.join(" ").toLowerCase();
+    if (key === "vector")
+      return (
+        text.includes("vector") ||
+        text.includes("ai") ||
+        text.includes("eps") ||
+        text.includes("svg")
+      );
+    if (key === "printReady")
+      return (
+        text.includes("print") || text.includes("pdf") || text.includes("cmyk")
+      );
+    if (key === "sourceFile")
+      return (
+        text.includes("source") ||
+        text.includes("psd") ||
+        text.includes("figma") ||
+        text.includes("word") ||
+        text.includes("docx")
+      );
     return false;
   };
 
   const matchesBadge = (item, key) => {
-    const b = (item.badge || '').toLowerCase();
-    const d = (item.desc || item.description || '').toLowerCase();
-    const n = (item.name || item.title || '').toLowerCase();
+    const b = (item.badge || "").toLowerCase();
+    const d = (item.desc || item.description || "").toLowerCase();
+    const n = (item.name || item.title || "").toLowerCase();
 
-    if (key === 'bestseller') return b.includes('best') || b.includes('bestseller');
-    if (key === 'popular') return b.includes('popular');
-    if (key === 'trending') return b.includes('trending') || b.includes('new');
-    if (key === 'featured') return item.isFeatured === true || b.includes('featured');
-    if (key === 'premium') return b.includes('premium') || d.includes('premium') || n.includes('premium');
+    if (key === "bestseller")
+      return b.includes("best") || b.includes("bestseller");
+    if (key === "popular") return b.includes("popular");
+    if (key === "trending") return b.includes("trending") || b.includes("new");
+    if (key === "featured")
+      return item.isFeatured === true || b.includes("featured");
+    if (key === "premium")
+      return (
+        b.includes("premium") || d.includes("premium") || n.includes("premium")
+      );
     return false;
   };
 
   const getCount = (type, key) => {
     return baseServices.filter((item) => {
-      if (type === 'turnaround') return matchesTurnaround(item, key);
-      if (type === 'deliverable') return matchesDeliverable(item, key);
-      if (type === 'badge') return matchesBadge(item, key);
+      if (type === "turnaround") return matchesTurnaround(item, key);
+      if (type === "deliverable") return matchesDeliverable(item, key);
+      if (type === "badge") return matchesBadge(item, key);
       return true;
     }).length;
   };
@@ -124,34 +156,52 @@ function AllCategoriesContent() {
   // Filter products based on search, selected category, and interactive checkboxes
   const filteredServices = useMemo(() => {
     let list = baseServices.filter((item) => {
-      const isTurnaroundFiltered = filters.turnaround24 || filters.turnaround23 || filters.turnaround35;
-      const matchT = !isTurnaroundFiltered ||
-        (filters.turnaround24 && matchesTurnaround(item, 'turnaround24')) ||
-        (filters.turnaround23 && matchesTurnaround(item, 'turnaround23')) ||
-        (filters.turnaround35 && matchesTurnaround(item, 'turnaround35'));
+      const isTurnaroundFiltered =
+        filters.turnaround24 || filters.turnaround23 || filters.turnaround35;
+      const matchT =
+        !isTurnaroundFiltered ||
+        (filters.turnaround24 && matchesTurnaround(item, "turnaround24")) ||
+        (filters.turnaround23 && matchesTurnaround(item, "turnaround23")) ||
+        (filters.turnaround35 && matchesTurnaround(item, "turnaround35"));
 
-      const isDeliverableFiltered = filters.vector || filters.printReady || filters.sourceFile;
-      const matchD = !isDeliverableFiltered ||
-        (filters.vector && matchesDeliverable(item, 'vector')) ||
-        (filters.printReady && matchesDeliverable(item, 'printReady')) ||
-        (filters.sourceFile && matchesDeliverable(item, 'sourceFile'));
+      const isDeliverableFiltered =
+        filters.vector || filters.printReady || filters.sourceFile;
+      const matchD =
+        !isDeliverableFiltered ||
+        (filters.vector && matchesDeliverable(item, "vector")) ||
+        (filters.printReady && matchesDeliverable(item, "printReady")) ||
+        (filters.sourceFile && matchesDeliverable(item, "sourceFile"));
 
-      const isBadgeFiltered = filters.bestseller || filters.popular || filters.trending || filters.featured || filters.premium;
-      const matchB = !isBadgeFiltered ||
-        (filters.bestseller && matchesBadge(item, 'bestseller')) ||
-        (filters.popular && matchesBadge(item, 'popular')) ||
-        (filters.trending && matchesBadge(item, 'trending')) ||
-        (filters.featured && matchesBadge(item, 'featured')) ||
-        (filters.premium && matchesBadge(item, 'premium'));
+      const isBadgeFiltered =
+        filters.bestseller ||
+        filters.popular ||
+        filters.trending ||
+        filters.featured ||
+        filters.premium;
+      const matchB =
+        !isBadgeFiltered ||
+        (filters.bestseller && matchesBadge(item, "bestseller")) ||
+        (filters.popular && matchesBadge(item, "popular")) ||
+        (filters.trending && matchesBadge(item, "trending")) ||
+        (filters.featured && matchesBadge(item, "featured")) ||
+        (filters.premium && matchesBadge(item, "premium"));
 
       return matchT && matchD && matchB;
     });
 
-    if (sortBy === 'price-low') {
-      return [...list].sort((a, b) => parseInt(a.price.replace(/\D/g, '')) - parseInt(b.price.replace(/\D/g, '')));
+    if (sortBy === "price-low") {
+      return [...list].sort(
+        (a, b) =>
+          parseInt(a.price.replace(/\D/g, "")) -
+          parseInt(b.price.replace(/\D/g, "")),
+      );
     }
-    if (sortBy === 'price-high') {
-      return [...list].sort((a, b) => parseInt(b.price.replace(/\D/g, '')) - parseInt(a.price.replace(/\D/g, '')));
+    if (sortBy === "price-high") {
+      return [...list].sort(
+        (a, b) =>
+          parseInt(b.price.replace(/\D/g, "")) -
+          parseInt(a.price.replace(/\D/g, "")),
+      );
     }
     return list;
   }, [baseServices, filters, sortBy]);
@@ -167,21 +217,22 @@ function AllCategoriesContent() {
       )}
 
       {/* Top Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+      <div className="px-4 sm:px-6 lg:px-8 pt-6 pb-4">
         <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
           <Link href="/" className="hover:text-[#CC3B10] transition-colors">
             Home
           </Link>
           <span className="text-slate-400">›</span>
-          <span className="text-[#CC3B10] font-extrabold">Graphic Design Categories</span>
+          <span className="text-[#CC3B10] font-extrabold">
+            Graphic Design Categories
+          </span>
         </nav>
       </div>
 
       {/* Pastel Hero Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10">
+      <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 mb-10">
         <div className="rounded-3xl bg-linear-to-r from-[#FEEFEF] via-[#FCECEE] to-[#F8E7F5] p-6 sm:p-10 lg:p-12 border border-pink-100/60 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-      
             {/* Right Banner Image */}
             <div className="lg:col-span-5">
               <div className="aspect-[16/10] rounded-2xl overflow-hidden shadow-lg bg-white border border-white/60">
@@ -197,7 +248,10 @@ function AllCategoriesContent() {
       </div>
 
       {/* Main Content Layout: Filters Sidebar + Results Grid */}
-      <main id="catalog-grid" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      <main
+        id="catalog-grid"
+        className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 pb-20"
+      >
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Left Column: Filters Panel */}
           <aside className="lg:col-span-1">
@@ -206,8 +260,8 @@ function AllCategoriesContent() {
                 <h2 className="text-base font-black text-slate-900">Filters</h2>
                 <button
                   onClick={() => {
-                    setSelectedCategory('all');
-                    setSearchQuery('');
+                    setSelectedCategory("all");
+                    setSearchQuery("");
                   }}
                   className="text-xs font-bold text-slate-400 hover:text-[#CC3B10] transition-colors cursor-pointer"
                 >
@@ -217,20 +271,25 @@ function AllCategoriesContent() {
 
               {/* Category Filter */}
               <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Category</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">
+                  Category
+                </h3>
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                   <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input
                       type="radio"
                       name="cat"
-                      checked={selectedCategory === 'all'}
-                      onChange={() => setSelectedCategory('all')}
+                      checked={selectedCategory === "all"}
+                      onChange={() => setSelectedCategory("all")}
                       className="text-[#CC3B10] focus:ring-[#CC3B10]"
                     />
                     <span>All Categories ({allCatalogServices.length})</span>
                   </label>
                   {allCatalogCategories.map((cat) => (
-                    <label key={cat.id} className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <label
+                      key={cat.id}
+                      className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
                       <input
                         type="radio"
                         name="cat"
@@ -246,19 +305,23 @@ function AllCategoriesContent() {
 
               {/* Turnaround Time Filter */}
               <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Turnaround Time</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">
+                  Turnaround Time
+                </h3>
                 <div className="space-y-2.5">
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
                     <div className="flex items-center gap-2.5">
                       <input
                         type="checkbox"
                         checked={filters.turnaround24}
-                        onChange={() => toggleFilter('turnaround24')}
+                        onChange={() => toggleFilter("turnaround24")}
                         className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
                       />
                       <span>24 Hours Express</span>
                     </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('turnaround', 'turnaround24')})</span>
+                    <span className="text-slate-400 text-[11px]">
+                      ({getCount("turnaround", "turnaround24")})
+                    </span>
                   </label>
 
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
@@ -266,12 +329,14 @@ function AllCategoriesContent() {
                       <input
                         type="checkbox"
                         checked={filters.turnaround23}
-                        onChange={() => toggleFilter('turnaround23')}
+                        onChange={() => toggleFilter("turnaround23")}
                         className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
                       />
                       <span>2-3 Days Standard</span>
                     </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('turnaround', 'turnaround23')})</span>
+                    <span className="text-slate-400 text-[11px]">
+                      ({getCount("turnaround", "turnaround23")})
+                    </span>
                   </label>
 
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
@@ -279,31 +344,37 @@ function AllCategoriesContent() {
                       <input
                         type="checkbox"
                         checked={filters.turnaround35}
-                        onChange={() => toggleFilter('turnaround35')}
+                        onChange={() => toggleFilter("turnaround35")}
                         className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
                       />
                       <span>3-5+ Days Extended</span>
                     </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('turnaround', 'turnaround35')})</span>
+                    <span className="text-slate-400 text-[11px]">
+                      ({getCount("turnaround", "turnaround35")})
+                    </span>
                   </label>
                 </div>
               </div>
 
               {/* Deliverables Included Filter */}
               <div className="py-5 border-b border-slate-100">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Deliverables Included</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">
+                  Deliverables Included
+                </h3>
                 <div className="space-y-2.5">
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
                     <div className="flex items-center gap-2.5">
                       <input
                         type="checkbox"
                         checked={filters.vector}
-                        onChange={() => toggleFilter('vector')}
+                        onChange={() => toggleFilter("vector")}
                         className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
                       />
                       <span>Vector Source (AI / EPS)</span>
                     </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('deliverable', 'vector')})</span>
+                    <span className="text-slate-400 text-[11px]">
+                      ({getCount("deliverable", "vector")})
+                    </span>
                   </label>
 
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
@@ -311,12 +382,14 @@ function AllCategoriesContent() {
                       <input
                         type="checkbox"
                         checked={filters.printReady}
-                        onChange={() => toggleFilter('printReady')}
+                        onChange={() => toggleFilter("printReady")}
                         className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
                       />
                       <span>Print-Ready High-Res PDF</span>
                     </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('deliverable', 'printReady')})</span>
+                    <span className="text-slate-400 text-[11px]">
+                      ({getCount("deliverable", "printReady")})
+                    </span>
                   </label>
 
                   <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
@@ -324,28 +397,35 @@ function AllCategoriesContent() {
                       <input
                         type="checkbox"
                         checked={filters.sourceFile}
-                        onChange={() => toggleFilter('sourceFile')}
+                        onChange={() => toggleFilter("sourceFile")}
                         className="w-4 h-4 rounded text-[#CC3B10] focus:ring-[#CC3B10] border-slate-300"
                       />
                       <span>Source Files (PSD / DOCX)</span>
                     </div>
-                    <span className="text-slate-400 text-[11px]">({getCount('deliverable', 'sourceFile')})</span>
+                    <span className="text-slate-400 text-[11px]">
+                      ({getCount("deliverable", "sourceFile")})
+                    </span>
                   </label>
                 </div>
               </div>
 
               {/* Tags Filter */}
               <div className="pt-5">
-                <h3 className="text-xs font-extrabold text-slate-800 mb-3">Tags</h3>
+                <h3 className="text-xs font-extrabold text-slate-800 mb-3">
+                  Tags
+                </h3>
                 <div className="space-y-2.5">
                   {[
-                    { key: 'bestseller', label: 'Bestseller' },
-                    { key: 'popular', label: 'Popular Choice' },
-                    { key: 'trending', label: 'New & Trending' },
-                    { key: 'featured', label: 'Featured Items' },
-                    { key: 'premium', label: 'Premium Quality' },
+                    { key: "bestseller", label: "Bestseller" },
+                    { key: "popular", label: "Popular Choice" },
+                    { key: "trending", label: "New & Trending" },
+                    { key: "featured", label: "Featured Items" },
+                    { key: "premium", label: "Premium Quality" },
                   ].map((t) => (
-                    <label key={t.key} className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none">
+                    <label
+                      key={t.key}
+                      className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900 select-none"
+                    >
                       <div className="flex items-center gap-2.5">
                         <input
                           type="checkbox"
@@ -355,7 +435,9 @@ function AllCategoriesContent() {
                         />
                         <span>{t.label}</span>
                       </div>
-                      <span className="text-slate-400 text-[11px]">({getCount('badge', t.key)})</span>
+                      <span className="text-slate-400 text-[11px]">
+                        ({getCount("badge", t.key)})
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -368,7 +450,11 @@ function AllCategoriesContent() {
             {/* Search Bar & Top Bar */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <span className="text-xs sm:text-sm font-medium text-slate-600">
-                Showing <strong className="text-slate-900 font-bold">{filteredServices.length}</strong> results
+                Showing{" "}
+                <strong className="text-slate-900 font-bold">
+                  {filteredServices.length}
+                </strong>{" "}
+                results
               </span>
 
               <div className="flex items-center gap-3">
@@ -413,7 +499,9 @@ function AllCategoriesContent() {
                       />
                       {/* Price Tag Badge Top Right */}
                       <span className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white text-[#CC3B10] font-extrabold text-[11px] shadow-sm">
-                        {service.price.startsWith('From') ? service.price : `From ${service.price}`}
+                        {service.price.startsWith("From")
+                          ? service.price
+                          : `From ${service.price}`}
                       </span>
 
                       {/* Optional Popular/Trending Badge Top Left */}
@@ -447,7 +535,6 @@ function AllCategoriesContent() {
                 </div>
               ))}
             </div>
-
           </div>
         </div>
       </main>
@@ -461,8 +548,18 @@ function AllCategoriesContent() {
               onClick={() => setSelectedService(null)}
               className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             </button>
 
@@ -488,7 +585,9 @@ function AllCategoriesContent() {
             {/* Modal Body */}
             <div className="p-6 sm:p-8 space-y-6">
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Overview</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Overview
+                </h4>
                 <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
                   {selectedService.desc}
                 </p>
@@ -497,24 +596,42 @@ function AllCategoriesContent() {
               {/* Turnaround & Deliverables */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
                 <div>
-                  <div className="text-xs font-bold text-slate-500 mb-1">Estimated Turnaround</div>
+                  <div className="text-xs font-bold text-slate-500 mb-1">
+                    Estimated Turnaround
+                  </div>
                   <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <svg className="w-4 h-4 text-[#5348e2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <svg
+                      className="w-4 h-4 text-[#5348e2]"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
                     </svg>
                     <span>{selectedService.turnaround}</span>
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-xs font-bold text-slate-500 mb-1">Included Deliverables</div>
+                  <div className="text-xs font-bold text-slate-500 mb-1">
+                    Included Deliverables
+                  </div>
                   <ul className="text-xs text-slate-700 space-y-1">
-                    {selectedService.deliverables && selectedService.deliverables.map((item, idx) => (
-                      <li key={idx} className="flex items-center gap-1.5 font-medium">
-                        <span className="text-emerald-600 font-bold">✓</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
+                    {selectedService.deliverables &&
+                      selectedService.deliverables.map((item, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-center gap-1.5 font-medium"
+                        >
+                          <span className="text-emerald-600 font-bold">✓</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
                   </ul>
                 </div>
               </div>
@@ -522,7 +639,9 @@ function AllCategoriesContent() {
               {/* Upload Custom Requirement & Artwork Box */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Upload Custom Requirement & Artwork (Up to 2 Photos/Files)</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Upload Custom Requirement & Artwork (Up to 2 Photos/Files)
+                  </h4>
                   <span className="text-[10px] font-extrabold text-[#5348e2] bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
                     {uploadedFiles.length}/2 Photos
                   </span>
@@ -532,19 +651,30 @@ function AllCategoriesContent() {
                     <div className="space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {uploadedFiles.map((file, idx) => (
-                          <div key={idx} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 shadow-2xs"
+                          >
                             <div className="flex items-center gap-2 overflow-hidden">
-                              <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm shrink-0">✓</span>
+                              <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm shrink-0">
+                                ✓
+                              </span>
                               <div className="text-left truncate">
                                 <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 mb-0.5 inline-block">
-                                  {idx === 0 ? 'Photo 1' : 'Photo 2'}
+                                  {idx === 0 ? "Photo 1" : "Photo 2"}
                                 </span>
-                                <p className="text-xs font-bold text-slate-800 truncate">{file.name}</p>
+                                <p className="text-xs font-bold text-slate-800 truncate">
+                                  {file.name}
+                                </p>
                               </div>
                             </div>
                             <button
                               type="button"
-                              onClick={() => setUploadedFiles((prev) => prev.filter((_, i) => i !== idx))}
+                              onClick={() =>
+                                setUploadedFiles((prev) =>
+                                  prev.filter((_, i) => i !== idx),
+                                )
+                              }
                               className="text-rose-500 hover:text-rose-700 text-xs font-extrabold px-2 py-1 rounded hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
                             >
                               Remove
@@ -563,7 +693,9 @@ function AllCategoriesContent() {
                               onChange={(e) => {
                                 const files = Array.from(e.target.files || []);
                                 if (files.length > 0) {
-                                  setUploadedFiles((prev) => [...prev, ...files].slice(0, 2));
+                                  setUploadedFiles((prev) =>
+                                    [...prev, ...files].slice(0, 2),
+                                  );
                                 }
                               }}
                             />
@@ -581,12 +713,26 @@ function AllCategoriesContent() {
                   ) : (
                     <label className="cursor-pointer flex flex-col items-center justify-center py-2">
                       <div className="w-11 h-11 rounded-full bg-indigo-100 text-[#5348e2] flex items-center justify-center mb-2 shadow-2xs">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        <svg
+                          className="w-6 h-6"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                          />
                         </svg>
                       </div>
-                      <span className="text-xs font-extrabold text-slate-800 block">Click to Upload Up to 2 Photos/Files</span>
-                      <span className="text-[11px] text-slate-500 block mt-0.5">Supports Front & Back photos, PDF, AI, PSD, PNG, JPG</span>
+                      <span className="text-xs font-extrabold text-slate-800 block">
+                        Click to Upload Up to 2 Photos/Files
+                      </span>
+                      <span className="text-[11px] text-slate-500 block mt-0.5">
+                        Supports Front & Back photos, PDF, AI, PSD, PNG, JPG
+                      </span>
                       <input
                         type="file"
                         multiple
@@ -616,7 +762,9 @@ function AllCategoriesContent() {
                     const name = selectedService.name;
                     setSelectedService(null);
                     setUploadedFiles([]);
-                    showToast(`Uploaded design & added ${name} to your custom design order!`);
+                    showToast(
+                      `Uploaded design & added ${name} to your custom design order!`,
+                    );
                   }}
                   className="px-6 py-2.5 rounded-xl bg-[#5348e2] hover:bg-[#4338ca] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer"
                 >
@@ -638,7 +786,9 @@ export default function AllCategoriesPage() {
         <div className="min-h-screen flex items-center justify-center bg-slate-50">
           <div className="flex flex-col items-center gap-3">
             <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-            <span className="text-sm font-bold text-slate-600">Loading Catalog...</span>
+            <span className="text-sm font-bold text-slate-600">
+              Loading Catalog...
+            </span>
           </div>
         </div>
       }
@@ -647,4 +797,3 @@ export default function AllCategoriesPage() {
     </Suspense>
   );
 }
-

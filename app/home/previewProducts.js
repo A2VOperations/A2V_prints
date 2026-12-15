@@ -1,95 +1,107 @@
-'use client'
+"use client";
 
-import React, { useRef } from 'react'
+import React, { useRef } from "react";
 const productDataMap = {
-  'visiting-cards': {
-    title: 'Featured Visiting Cards',
-    subtitle: 'Professional, custom-designed business cards for every industry',
-    link: '/visiting-cards',
-    linkText: 'View All Visiting Cards',
+  "visiting-cards": {
+    title: "Featured Visiting Cards",
+    subtitle: "Professional, custom-designed business cards for every industry",
+    link: "/visiting-cards",
+    linkText: "View All Visiting Cards",
     products: [],
   },
-  'banner-poster': {
-    title: 'Banners & Posters',
-    subtitle: 'Large-format displays and promotional prints',
-    link: '/banner-poster',
-    linkText: 'View All Banners',
+  "banner-poster": {
+    title: "Banners & Posters",
+    subtitle: "Large-format displays and promotional prints",
+    link: "/banner-poster",
+    linkText: "View All Banners",
     products: [],
   },
-  'custom-tshirts': {
-    title: 'Custom T-Shirts & Apparel',
-    subtitle: 'Custom printed t-shirts for teams, events, and everyday wear',
-    link: '/custom-tshirts',
-    linkText: 'View All T-Shirts',
+  "custom-tshirts": {
+    title: "Custom T-Shirts & Apparel",
+    subtitle: "Custom printed t-shirts for teams, events, and everyday wear",
+    link: "/custom-tshirts",
+    linkText: "View All T-Shirts",
     products: [],
   },
-  'flex-board': {
-    title: 'Flex Boards & Signages',
-    subtitle: 'Durable, weather-resistant outdoor and indoor advertising boards',
-    link: '/flex-board',
-    linkText: 'View Flex Boards',
+  "flex-board": {
+    title: "Flex Boards & Signages",
+    subtitle:
+      "Durable, weather-resistant outdoor and indoor advertising boards",
+    link: "/flex-board",
+    linkText: "View Flex Boards",
     products: [],
   },
-  'packaging-labeling': {
-    title: 'Packaging & Labeling',
-    subtitle: 'Custom boxes, stickers, and product labels',
-    link: '/packaging-labeling',
-    linkText: 'Explore Packaging',
+  "packaging-labeling": {
+    title: "Packaging & Labeling",
+    subtitle: "Custom boxes, stickers, and product labels",
+    link: "/packaging-labeling",
+    linkText: "Explore Packaging",
     products: [],
   },
-  'mugs-drinkware': {
-    title: 'Custom Mugs & Drinkware',
-    subtitle: 'Personalized ceramic mugs, bottles, and drinkware for gifting and branding',
-    link: '/mugs-drinkware',
-    linkText: 'View All Drinkware',
+  "mugs-drinkware": {
+    title: "Custom Mugs & Drinkware",
+    subtitle:
+      "Personalized ceramic mugs, bottles, and drinkware for gifting and branding",
+    link: "/mugs-drinkware",
+    linkText: "View All Drinkware",
     products: [],
   },
-  'hoodies-jackets': {
-    title: 'Custom Hoodies & Winterwear',
-    subtitle: 'Custom hoodies, sweatshirts, and team jackets',
-    link: '/hoodies-jackets',
-    linkText: 'Explore Winterwear',
+  "hoodies-jackets": {
+    title: "Custom Hoodies & Winterwear",
+    subtitle: "Custom hoodies, sweatshirts, and team jackets",
+    link: "/hoodies-jackets",
+    linkText: "Explore Winterwear",
     products: [],
   },
-}
+};
 
-import { useDatabaseData } from '../lib/useDatabaseData'
+import { useDatabaseData } from "../lib/useDatabaseData";
 
 export default function PreviewProducts({
-  slug = 'visiting-cards',
+  slug = "visiting-cards",
   title: propTitle,
   subtitle: propSubtitle,
   products: propProducts,
   link: propLink,
   linkText: propLinkText,
-  bgClassName = 'bg-slate-50/60',
+  bgClassName = "bg-slate-50/60",
 }) {
-  const scrollRef = useRef(null)
-  const { printingServicesList } = useDatabaseData()
+  const scrollRef = useRef(null);
+  const { printingServicesList } = useDatabaseData();
 
-  const defaultData = productDataMap[slug] || productDataMap['visiting-cards']
-  const title = propTitle || defaultData.title
-  const subtitle = propSubtitle || defaultData.subtitle
-  const dbCategoryProducts = printingServicesList.filter((p) => p.categorySlug === slug)
-  const products = propProducts || (dbCategoryProducts.length > 0 ? dbCategoryProducts : defaultData.products || [])
-  const link = propLink || defaultData.link || '#'
-  const linkText = propLinkText || defaultData.linkText || 'View All Catalog'
+  const defaultData = productDataMap[slug] || productDataMap["visiting-cards"];
+  const title = propTitle || defaultData.title;
+  const subtitle = propSubtitle || defaultData.subtitle;
+  const dbCategoryProducts = printingServicesList.filter(
+    (p) => p.categorySlug === slug,
+  );
+  const products =
+    propProducts ||
+    (dbCategoryProducts.length > 0
+      ? dbCategoryProducts
+      : defaultData.products || []);
+  const link = propLink || defaultData.link || "#";
+  const linkText = propLinkText || defaultData.linkText || "View All Catalog";
 
   const scroll = (direction) => {
     if (scrollRef.current) {
       const scrollAmount =
-        direction === 'left' ? -(scrollRef.current.clientWidth * 0.75) : scrollRef.current.clientWidth * 0.75
-      scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
+        direction === "left"
+          ? -(scrollRef.current.clientWidth * 0.75)
+          : scrollRef.current.clientWidth * 0.75;
+      scrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
-  }
+  };
 
   if (!products || products.length === 0) {
-    return null
+    return null;
   }
 
   return (
-    <section className={`pt-12 sm:pt-16 pb-12 sm:pb-16 ${bgClassName} relative overflow-hidden border-b border-slate-100`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 group/section relative">
+    <section
+      className={`pt-12 sm:pt-16 pb-12 sm:pb-16 ${bgClassName} relative overflow-hidden border-b border-slate-100`}
+    >
+      <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 group/section relative">
         {/* Header Row */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div>
@@ -120,21 +132,41 @@ export default function PreviewProducts({
         <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
           {/* Floating Right & Left Arrows */}
           <button
-            onClick={() => scroll('right')}
+            onClick={() => scroll("right")}
             aria-label="Next product slide"
             className="hidden lg:flex absolute -right-12 top-[44%] -translate-y-1/2 z-20 w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-slate-200 shadow-lg hover:shadow-xl text-slate-700 hover:text-[#5348e2] items-center justify-center transition-all duration-200 transform hover:scale-105 active:scale-95 cursor-pointer"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 5l7 7-7 7"
+              />
             </svg>
           </button>
           <button
-            onClick={() => scroll('left')}
+            onClick={() => scroll("left")}
             aria-label="Previous product slide"
             className="hidden lg:flex absolute -left-12 top-[44%] -translate-y-1/2 z-20 w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-slate-200 shadow-lg hover:shadow-xl text-slate-700 hover:text-[#5348e2] items-center justify-center transition-all duration-200 transform hover:scale-105 active:scale-95 cursor-pointer"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
           </button>
 
@@ -202,5 +234,5 @@ export default function PreviewProducts({
         </div>
       </div>
     </section>
-  )
+  );
 }

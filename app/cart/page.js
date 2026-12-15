@@ -706,7 +706,7 @@ export default function CartPage() {
 
       {/* Hero Header */}
       <div className="bg-gradient-to-r from-[#111827] via-[#1f2937] to-[#111827] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden shadow-md">
-        <div className="max-w-7xl mx-auto relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="max-w-400 mx-auto relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold uppercase tracking-wider mb-3">
               <span>Shopping Cart</span>
@@ -727,7 +727,7 @@ export default function CartPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+      <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 mt-10">
         {cart.length === 0 ? (
           /* Empty Cart State */
           <div className="bg-white rounded-3xl border border-gray-200/80 shadow-sm p-12 sm:p-16 text-center max-w-2xl mx-auto my-6">
