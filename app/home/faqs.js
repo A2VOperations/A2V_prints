@@ -147,7 +147,7 @@ export default function HomeFaqs() {
             </p>
             <a
               href="tel:+918001234567"
-              className="inline-block rounded-full bg-[hsl(14,88%,65%)] px-5.5 py-2.5 text-[15px] font-bold text-[hsl(238,29%,16%)] transition-opacity hover:opacity-90"
+              className="inline-block rounded-full bg-[#F06800] px-5.5 py-2.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
             >
               Contact Support
             </a>
