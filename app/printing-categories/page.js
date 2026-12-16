@@ -217,6 +217,7 @@ function FilterPanel({
   getCount,
   onClear,
   activeCount,
+  loading = false,
 }) {
   return (
     <div>
@@ -276,7 +277,7 @@ function FilterPanel({
                     </span>
                   </span>
                   <span className="text-xs tabular-nums text-slate-400">
-                    {count}
+                    {loading ? "–" : count}
                   </span>
                 </label>
               );
@@ -361,6 +362,32 @@ function ServiceCard({ service, onQuickView }) {
         </div>
       </div>
     </article>
+  );
+}
+
+function ServiceCardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden animate-pulse"
+    >
+      <div className="aspect-[16/10] bg-slate-200" />
+      <div className="flex flex-col flex-1 p-5">
+        <div className="h-3 w-24 bg-slate-200 rounded mb-2" />
+        <div className="h-5 w-3/4 bg-slate-200 rounded mb-2" />
+        <div className="space-y-1.5 mt-1">
+          <div className="h-3.5 w-full bg-slate-100 rounded" />
+          <div className="h-3.5 w-2/3 bg-slate-100 rounded" />
+        </div>
+        <div className="mt-auto pt-5">
+          <div className="flex items-end justify-between mb-4">
+            <div className="h-6 w-20 bg-slate-200 rounded" />
+            <div className="h-3.5 w-16 bg-slate-100 rounded" />
+          </div>
+          <div className="h-11 w-full bg-slate-200 rounded-xl" />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -518,7 +545,8 @@ function QuickView({ service, packageTier, setPackageTier, onClose, onAdd }) {
 function AllCategoriesContent() {
   const searchParams = useSearchParams();
   const initialCategory = searchParams ? searchParams.get("category") : null;
-  const { printingCategories, printingServicesList } = useDatabaseData();
+  const { printingCategories, printingServicesList, loading } =
+    useDatabaseData();
 
   const allCatalogServices = useMemo(
     () => [...(printingServicesList || [])],
@@ -765,6 +793,7 @@ function AllCategoriesContent() {
                 getCount={getCount}
                 onClear={clearFilters}
                 activeCount={activeCount}
+                loading={loading}
               />
             </div>
           </aside>
@@ -773,11 +802,23 @@ function AllCategoriesContent() {
           <section className="lg:col-span-3" aria-label="Search results">
             <div className="flex flex-wrap items-center gap-2 mb-5 min-h-8">
               <p className="text-sm text-slate-600 mr-2" role="status">
-                <strong className="text-slate-900 font-bold">
-                  {filteredServices.length}
-                </strong>{" "}
-                {filteredServices.length === 1 ? "product" : "products"}
-                {selectedCategoryName ? ` in ${selectedCategoryName}` : ""}
+                {loading ? (
+                  <span className="inline-flex items-center gap-2 font-medium text-slate-600">
+                    <span
+                      className="w-3.5 h-3.5 border-2 border-[#CC3B10] border-t-transparent rounded-full animate-spin"
+                      aria-hidden="true"
+                    />
+                    Loading products...
+                  </span>
+                ) : (
+                  <>
+                    <strong className="text-slate-900 font-bold">
+                      {filteredServices.length}
+                    </strong>{" "}
+                    {filteredServices.length === 1 ? "product" : "products"}
+                    {selectedCategoryName ? ` in ${selectedCategoryName}` : ""}
+                  </>
+                )}
               </p>
 
               {searchQuery.trim() && (
@@ -801,7 +842,17 @@ function AllCategoriesContent() {
               )}
             </div>
 
-            {filteredServices.length > 0 ? (
+            {loading ? (
+              <div
+                aria-busy="true"
+                aria-label="Loading printing products"
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+              >
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <ServiceCardSkeleton key={idx} />
+                ))}
+              </div>
+            ) : filteredServices.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {filteredServices.map((service, idx) => (
                   <ServiceCard
@@ -856,6 +907,7 @@ function AllCategoriesContent() {
                 getCount={getCount}
                 onClear={clearFilters}
                 activeCount={activeCount}
+                loading={loading}
               />
             </div>
             <div className="p-4 border-t border-slate-200">
@@ -864,8 +916,9 @@ function AllCategoriesContent() {
                 onClick={() => setDrawerOpen(false)}
                 className={`w-full py-3 rounded-xl bg-[#031A30] text-white text-sm font-bold cursor-pointer ${focusRing}`}
               >
-                Show {filteredServices.length}{" "}
-                {filteredServices.length === 1 ? "product" : "products"}
+                {loading
+                  ? "Loading products..."
+                  : `Show ${filteredServices.length} ${filteredServices.length === 1 ? "product" : "products"}`}
               </button>
             </div>
           </div>
