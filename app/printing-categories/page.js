@@ -5,7 +5,6 @@ import React, {
   useMemo,
   useEffect,
   useRef,
-  useCallback,
   Suspense,
 } from "react";
 import Link from "next/link";
@@ -145,22 +144,6 @@ FILTER_GROUPS.forEach((g) =>
   }),
 );
 
-const PACKAGES = (basePrice) => [
-  { id: "basic", label: "Basic", price: basePrice, note: "2 revisions" },
-  {
-    id: "standard",
-    label: "Standard",
-    price: "₹3,499",
-    note: "Unlimited revisions",
-  },
-  {
-    id: "premium",
-    label: "Premium suite",
-    price: "₹5,999",
-    note: "Priority + source files",
-  },
-];
-
 const FALLBACK_IMG =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
@@ -197,12 +180,6 @@ const ClockIcon = (p) => (
   <Icon d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" {...p} />
 );
 const FilterIcon = (p) => <Icon d="M3 5h18M6 12h12M10 19h4" {...p} />;
-const EyeIcon = (p) => (
-  <Icon
-    d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z"
-    {...p}
-  />
-);
 
 const focusRing =
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CC3B10] focus-visible:ring-offset-2";
@@ -293,7 +270,7 @@ function FilterPanel({
 /*  Product card                                                              */
 /* -------------------------------------------------------------------------- */
 
-function ServiceCard({ service, onQuickView }) {
+function ServiceCard({ service }) {
   const href = `/${service.categorySlug}/${service.numericId ?? service.id}`;
   return (
     <article className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden hover:border-slate-300 hover:shadow-lg transition-shadow duration-200">
@@ -316,14 +293,6 @@ function ServiceCard({ service, onQuickView }) {
             {service.badge}
           </span>
         )}
-        <button
-          type="button"
-          onClick={() => onQuickView(service)}
-          className={`absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-semibold shadow-sm hover:bg-white cursor-pointer opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity ${focusRing}`}
-        >
-          <EyeIcon className="w-3.5 h-3.5" />
-          Quick view
-        </button>
       </div>
 
       <div className="flex flex-col flex-1 p-5">
@@ -392,153 +361,6 @@ function ServiceCardSkeleton() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Quick view modal                                                          */
-/* -------------------------------------------------------------------------- */
-
-function QuickView({ service, packageTier, setPackageTier, onClose, onAdd }) {
-  const closeRef = useRef(null);
-  const href = `/${service.categorySlug}/${service.numericId ?? service.id}`;
-  const packages = PACKAGES(formatPrice(service.price).replace("From ", ""));
-
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 bg-slate-900/60 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${service.name} quick view`}
-        onClick={(e) => e.stopPropagation()}
-        className="relative bg-white w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl"
-      >
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Close quick view"
-          className={`absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-slate-700 shadow flex items-center justify-center cursor-pointer ${focusRing}`}
-        >
-          <CloseIcon className="w-5 h-5" />
-        </button>
-
-        <div className="grid sm:grid-cols-2">
-          <div className="relative aspect-[16/10] sm:aspect-auto sm:min-h-full bg-slate-100">
-            <img
-              src={service.image || FALLBACK_IMG}
-              alt={service.name}
-              onError={handleImgError}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-          </div>
-
-          <div className="p-6 sm:p-8 flex flex-col">
-            <p className="text-xs font-semibold text-[#CC3B10]">
-              {service.categoryName}
-            </p>
-            <h3 className="mt-1 text-2xl font-extrabold text-slate-900 leading-tight pr-8">
-              {service.name}
-            </h3>
-            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-              {service.desc}
-            </p>
-
-            <dl className="mt-5 space-y-3 text-sm">
-              {service.turnaround && (
-                <div className="flex items-center gap-2 text-slate-700">
-                  <ClockIcon className="w-4 h-4 text-slate-400" />
-                  <dt className="sr-only">Turnaround</dt>
-                  <dd className="font-semibold">{service.turnaround}</dd>
-                </div>
-              )}
-              {service.deliverables && service.deliverables.length > 0 && (
-                <div>
-                  <dt className="font-semibold text-slate-900 mb-1.5">
-                    What you get
-                  </dt>
-                  <dd>
-                    <ul className="space-y-1 text-slate-600">
-                      {service.deliverables.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span
-                            className="text-emerald-600 font-bold"
-                            aria-hidden="true"
-                          >
-                            ✓
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </div>
-        </div>
-
-        <div className="px-6 sm:px-8 pb-6 sm:pb-8">
-          <h4 className="text-sm font-bold text-slate-900 mb-3">
-            Choose a design package
-          </h4>
-          <div
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3"
-            role="radiogroup"
-            aria-label="Design package"
-          >
-            {packages.map((tier) => {
-              const active = packageTier === tier.id;
-              return (
-                <button
-                  key={tier.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setPackageTier(tier.id)}
-                  className={`text-left p-4 rounded-xl border-2 transition-colors cursor-pointer ${focusRing} ${
-                    active
-                      ? "border-[#CC3B10] bg-orange-50/60"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
-                  }`}
-                >
-                  <p className="text-sm font-bold text-slate-900">
-                    {tier.label}
-                  </p>
-                  <p className="text-lg font-extrabold text-slate-900 mt-0.5">
-                    {tier.price}
-                  </p>
-                  <p className="text-xs text-slate-500 mt-0.5">{tier.note}</p>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-            <Link
-              href={href}
-              className={`text-sm font-semibold text-slate-600 hover:text-[#CC3B10] text-center rounded ${focusRing}`}
-            >
-              View full details
-            </Link>
-            <button
-              type="button"
-              onClick={onAdd}
-              className={`px-6 py-3 rounded-xl bg-[#CC3B10] hover:bg-[#B33310] text-white font-bold text-sm transition-colors cursor-pointer ${focusRing}`}
-            >
-              Add to order
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /*  Page content                                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -566,12 +388,8 @@ function AllCategoriesContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("recommended");
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [selectedService, setSelectedService] = useState(null);
-  const [packageTier, setPackageTier] = useState("standard");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
 
-  const toastTimer = useRef(null);
   const searchRef = useRef(null);
 
   /* Keep the selected category in sync when the URL query changes */
@@ -579,27 +397,14 @@ function AllCategoriesContent() {
     setSelectedCategory(initialCategory || "all");
   }, [initialCategory]);
 
-  /* Toast with proper cleanup */
-  const showToast = useCallback((msg) => {
-    setToastMessage(msg);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMessage(null), 3500);
-  }, []);
-  useEffect(
-    () => () => toastTimer.current && clearTimeout(toastTimer.current),
-    [],
-  );
-
-  /* Lock page scroll + Escape to close while an overlay is open */
-  const overlayOpen = drawerOpen || Boolean(selectedService);
+  /* Lock page scroll + Escape to close while drawer is open */
   useEffect(() => {
-    if (!overlayOpen) return undefined;
+    if (!drawerOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e) => {
       if (e.key === "Escape") {
         setDrawerOpen(false);
-        setSelectedService(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -607,7 +412,7 @@ function AllCategoriesContent() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [overlayOpen]);
+  }, [drawerOpen]);
 
   /* Press "/" to jump to search */
   useEffect(() => {
@@ -699,27 +504,6 @@ function AllCategoriesContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
-      {/* Toast */}
-      <div
-        aria-live="polite"
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[60]"
-      >
-        {toastMessage && (
-          <div className="flex items-center gap-3 bg-slate-900 text-white pl-4 pr-3 py-3 rounded-xl shadow-2xl max-w-sm">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-            <span className="text-sm font-medium">{toastMessage}</span>
-            <button
-              type="button"
-              onClick={() => setToastMessage(null)}
-              aria-label="Dismiss"
-              className="p-1 rounded text-slate-400 hover:text-white cursor-pointer"
-            >
-              <CloseIcon className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Sticky toolbar: search, sort, category chips */}
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -858,10 +642,6 @@ function AllCategoriesContent() {
                   <ServiceCard
                     key={`${service.categorySlug}-${service.id}-${idx}`}
                     service={service}
-                    onQuickView={(s) => {
-                      setPackageTier("standard");
-                      setSelectedService(s);
-                    }}
                   />
                 ))}
               </div>
@@ -923,26 +703,6 @@ function AllCategoriesContent() {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Quick view */}
-      {selectedService && (
-        <QuickView
-          service={selectedService}
-          packageTier={packageTier}
-          setPackageTier={setPackageTier}
-          onClose={() => setSelectedService(null)}
-          onAdd={() => {
-            const name = selectedService.name;
-            const tier = PACKAGES(selectedService.price).find(
-              (t) => t.id === packageTier,
-            );
-            setSelectedService(null);
-            showToast(
-              `Added ${name} (${tier ? tier.label : "Standard"} package) to your order.`,
-            );
-          }}
-        />
       )}
     </div>
   );

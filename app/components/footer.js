@@ -5,173 +5,180 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a5a0f5]";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F06800]";
 
-const categoryLinks = [
-  { name: "Visiting Cards", href: "/visiting-cards" },
-  { name: "Logo Design Packages", href: "/logo-design" },
-  { name: "Banners & Posters", href: "/banner-poster" },
-  { name: "Custom T-Shirts & Apparel", href: "/custom-tshirts" },
-  { name: "Flex Boards & Signages", href: "/flex-board" },
-  { name: "Packaging & Labeling", href: "/packaging-labeling" },
-  { name: "Mugs & Drinkware", href: "/mugs-drinkware" },
-  { name: "Hoodies & Winterwear", href: "/hoodies-jackets" },
+const columns = [
+  {
+    title: "Print catalog",
+    links: [
+      ["All printing products", "/printing-categories"],
+      ["Visiting cards", "/visiting-cards"],
+      ["Banners and posters", "/banner-poster"],
+      ["Custom T-shirts", "/custom-tshirts"],
+      ["Flex boards and signage", "/flex-board"],
+      ["Packaging and labels", "/packaging-labeling"],
+      ["Mugs and drinkware", "/mugs-drinkware"],
+      ["Hoodies and winterwear", "/hoodies-jackets"],
+    ],
+  },
+  {
+    title: "Design studio",
+    links: [
+      ["Graphic design services", "/graphics-categories"],
+      ["Logo design packages", "/logo-design"],
+      ["Design templates", "/template"],
+      ["Online design studio", "/Editer"],
+      ["Search catalog", "/search"],
+    ],
+  },
+  {
+    title: "Account and orders",
+    links: [
+      ["My account and orders", "/dashboard"],
+      ["Saved drafts", "/drafts"],
+      ["Wishlist", "/wishlist"],
+      ["Shopping cart", "/cart"],
+      ["Sign in", "/login"],
+    ],
+  },
 ];
 
-const companyLinks = [
-  { name: "About A2V Prints", href: "#" },
-  { name: "How custom printing works", href: "#" },
-  { name: "Design studio & templates", href: "#" },
-  { name: "Bulk & corporate quotes", href: "#" },
-  { name: "Sample kit request", href: "#" },
-  { name: "Customer reviews", href: "#" },
-  { name: "Artwork & bleed guidelines", href: "#" },
-  { name: "Careers", href: "#" },
-];
-
-const supportLinks = [
-  { name: "Help center & FAQ", href: "#" },
-  { name: "Track your order", href: "#" },
-  { name: "Shipping & delivery", href: "#" },
-  { name: "Reprint & refund policy", href: "#" },
-  { name: "File preparation & DPI check", href: "#" },
-  { name: "Contact us", href: "#" },
-];
-
-const legalLinks = [
-  { name: "Privacy Policy", href: "#" },
-  { name: "Terms of Service", href: "#" },
-  { name: "Cookie Preferences", href: "#" },
-  { name: "Sitemap", href: "#" },
-];
-
+// Add your real profile URLs here
 const socials = [
-  {
-    name: "Facebook",
-    href: "#",
-    path: "M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z",
-  },
-  {
-    name: "X (Twitter)",
-    href: "#",
-    path: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z",
-  },
-  {
-    name: "Instagram",
-    href: "#",
-    path: "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z",
-  },
-  {
-    name: "LinkedIn",
-    href: "#",
-    path: "M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z",
-  },
+  ["Facebook", "#"],
+  ["Instagram", "#"],
+  ["LinkedIn", "#"],
+  ["X", "#"],
 ];
 
-function LinkColumn({ title, links }) {
-  return (
-    <nav aria-label={title}>
-      <h2 className="text-sm font-semibold text-white">{title}</h2>
-      <ul className="mt-4 space-y-3">
-        {links.map((link) => (
-          <li key={link.name}>
-            <Link
-              href={link.href}
-              className={`rounded-sm text-sm text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline ${focusRing}`}
-            >
-              {link.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+// Cyan, magenta, yellow, black (shown as white on dark) and brand orange
+const inks = ["#00AEEF", "#EC008C", "#FFD400", "#FFFFFF", "#F06800"];
+
+function CropMarks() {
+  const corners = [
+    "-top-3 -left-3 border-b border-r",
+    "-top-3 -right-3 border-b border-l",
+    "-bottom-3 -left-3 border-t border-r",
+    "-bottom-3 -right-3 border-t border-l",
+  ];
+  return corners.map((c) => (
+    <span
+      key={c}
+      aria-hidden="true"
+      className={`pointer-events-none absolute h-3 w-3 border-slate-500 ${c}`}
+    />
+  ));
 }
 
 export default function Footer() {
   const pathname = usePathname();
 
-  if (
-    pathname &&
-    (pathname.startsWith("/admin") || pathname.startsWith("/Editer"))
-  )
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/Editer"))
     return null;
 
   return (
-    <footer className="w-full border-t border-slate-800 bg-slate-950 text-slate-300">
+    <footer className="w-full bg-[#10131C] text-slate-300">
+      {/* Print colour bar */}
+      <div aria-hidden="true" className="flex h-2">
+        {inks.map((ink) => (
+          <span key={ink} className="flex-1" style={{ background: ink }} />
+        ))}
+      </div>
+
       <div className="mx-auto max-w-400 px-4 pb-8 pt-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-x-10">
-          {/* Brand + contact */}
-          <div className="col-span-2 md:col-span-3 lg:col-span-1 lg:pr-6">
-            <Link href="/" className={`inline-block rounded-sm ${focusRing}`}>
+        {/* Order prompt, framed like a sheet ready for trimming */}
+        <div className="relative mx-1">
+          <CropMarks />
+          <div className="flex flex-col gap-6 bg-white p-6 text-[#10131C] sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
+                Have something to print?
+              </h2>
+              <p className="mt-2 max-w-xl text-slate-600">
+                Start from a template, or send us your artwork and we’ll help
+                you get it print-ready.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/template"
+                className={`rounded-md bg-[#F06800] px-6 py-3 text-center font-bold text-white transition-colors hover:bg-[#ff7d1a] ${focusRing}`}
+              >
+                Browse templates
+              </Link>
+              <a
+                href="https://wa.me/919625177615"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`rounded-md border-2 border-[#10131C] px-6 py-3 text-center font-bold transition-colors hover:bg-[#10131C] hover:text-white ${focusRing}`}
+              >
+                Send artwork on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-16 grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1 lg:pr-8">
+            <Link href="/" className={`inline-block ${focusRing}`}>
               <img
                 src="/A2V  Groups Logo.png"
                 alt="A2V Prints"
                 className="h-auto w-[140px] object-contain"
               />
             </Link>
-
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-slate-400">
-              Custom printing, branding materials, corporate apparel and
-              signage, from visiting cards and packaging to wide-format banners.
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
+              Custom printing, graphic design, corporate apparel, packaging and
+              wide-format signage.
             </p>
 
-            <div className="mt-6 text-sm">
-              <p className="text-slate-400">Questions about an order?</p>
-              <a
-                href="tel:+918001234567"
-                className={`mt-1 inline-block rounded-sm font-semibold text-white underline-offset-4 hover:underline ${focusRing}`}
-              >
-                +91 800 123 4567
-              </a>
-              <p className="mt-1 text-slate-400">
-                Mon–Sat, 9:00 AM to 8:00 PM IST
-              </p>
-            </div>
-
-            <ul className="mt-6 flex items-center gap-2">
-              {socials.map((s) => (
-                <li key={s.name}>
-                  <a
-                    href={s.href}
-                    aria-label={s.name}
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white ${focusRing}`}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      className="h-[18px] w-[18px] fill-current"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d={s.path} />
-                    </svg>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <a
+              href="tel:+919625177615"
+              className={`mt-6 block w-fit text-2xl font-bold text-white hover:text-[#F06800] ${focusRing}`}
+            >
+              +91 96251 77615
+            </a>
+            <p className="mt-1 text-sm text-slate-400">
+              Monday to Saturday, 9 AM to 8 PM IST
+            </p>
+            <a
+              href="mailto:a2vprints.info@gmail.com"
+              className={`mt-3 block w-fit text-sm underline underline-offset-4 hover:text-white ${focusRing}`}
+            >
+              a2vprints.info@gmail.com
+            </a>
           </div>
 
-          <LinkColumn title="Print catalog" links={categoryLinks} />
-          <LinkColumn title="Company" links={companyLinks} />
-          <LinkColumn title="Support" links={supportLinks} />
+          {columns.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="text-base font-bold text-white">{col.title}</h2>
+              <ul className="mt-4 space-y-3">
+                {col.links.map(([name, href]) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      className={`text-sm text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline hover:decoration-[#F06800] hover:decoration-2 ${focusRing}`}
+                    >
+                      {name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
 
-        {/* Bottom bar */}
-        <div className="mt-14 flex flex-col gap-4 border-t border-slate-800 pt-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1">
-            <p
-              suppressHydrationWarning
-            >{`© ${new Date().getFullYear()} A2V Prints & Groups. All rights reserved.`}</p>
-            <p>Pay by UPI, card or net banking.</p>
-          </div>
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {legalLinks.map((link) => (
-              <li key={link.name}>
-                <Link
-                  href={link.href}
-                  className={`rounded-sm underline-offset-4 transition-colors hover:text-white hover:underline ${focusRing}`}
-                >
-                  {link.name}
-                </Link>
+        <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
+          <p suppressHydrationWarning>
+            {`© ${new Date().getFullYear()} A2V Prints & Groups. All rights reserved.`}
+          </p>
+          <p>Pay by UPI, card or net banking.</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {socials.map(([name, href]) => (
+              <li key={name}>
+                <a href={href} className={`hover:text-white ${focusRing}`}>
+                  {name}
+                </a>
               </li>
             ))}
           </ul>

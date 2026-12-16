@@ -88,10 +88,10 @@ export default function HomeFaqs() {
         </div>
 
         <div className="mt-6 flex-1 min-[1080px]:mt-0 min-[1080px]:py-14 min-[1080px]:pr-14">
-          <h2 className="text-center text-[26px] font-bold leading-tight text-[hsl(238,29%,16%)] min-[1080px]:text-left min-[1080px]:text-[28px]">
+          <h2 className="text-center text-[26px] font-bold leading-tight text-[hsl(238,29%,16%)] min-[1080px]:text-left min-[1080px]:text-[50px]">
             Frequently Asked Questions
           </h2>
-          <p className="mt-2.5 text-center text-[13px] leading-relaxed text-[hsl(240,6%,50%)] min-[1080px]:text-left">
+          <p className="mt-2.5 text-center text-[15px] leading-relaxed text-[hsl(240,6%,50%)] min-[1080px]:text-left">
             Answers on ordering custom prints, artwork specs, bulk pricing, and
             delivery across India.
           </p>
@@ -103,7 +103,7 @@ export default function HomeFaqs() {
                 type="button"
                 aria-pressed={selectedCategory === cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors ${
                   selectedCategory === cat
                     ? "border-[hsl(238,29%,16%)] bg-[hsl(238,29%,16%)] text-white"
                     : "border-[hsl(240,5%,91%)] bg-white text-[hsl(238,29%,16%)] hover:text-[hsl(14,88%,65%)]"
@@ -123,14 +123,14 @@ export default function HomeFaqs() {
                 open={idx === 0}
                 className="group border-b border-[hsl(240,5%,91%)] py-3.5"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-sm leading-normal text-[hsl(238,29%,16%)] hover:text-[hsl(14,88%,65%)] focus-visible:text-[hsl(14,88%,65%)] group-open:font-bold [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-md leading-normal text-[hsl(238,29%,16%)] hover:text-[hsl(14,88%,65%)] focus-visible:text-[hsl(14,88%,65%)] group-open:font-bold [&::-webkit-details-marker]:hidden">
                   {faq.question}
                   <span
                     aria-hidden="true"
                     className="h-2.5 w-4.5 shrink-0 bg-[url('https://bobmatyas.github.io/fm-faq-accordion/images/icon-arrow-down.svg')] bg-center bg-no-repeat transition-transform group-open:-scale-y-100"
                   />
                 </summary>
-                <p className="mt-2.5 text-left text-xs leading-relaxed text-[hsl(240,6%,50%)]">
+                <p className="mt-2.5 text-left text-sm leading-relaxed text-[hsl(240,6%,50%)]">
                   {faq.answer}
                 </p>
               </details>
@@ -138,16 +138,16 @@ export default function HomeFaqs() {
           </div>
 
           <div className="mt-7 text-center min-[1080px]:text-left">
-            <h3 className="text-[15px] font-bold text-[hsl(238,29%,16%)]">
+            <h3 className="text-[19px] font-bold text-[hsl(238,29%,16%)]">
               Still have a specific question?
             </h3>
-            <p className="mb-3.5 mt-1.5 text-xs leading-relaxed text-[hsl(240,6%,50%)]">
+            <p className="mb-3.5 mt-1.5 text-sm leading-relaxed text-[hsl(240,6%,50%)]">
               Our print specialists are available 24/7 to help you with custom
               quotes and artwork checks.
             </p>
             <a
               href="tel:+918001234567"
-              className="inline-block rounded-full bg-[hsl(14,88%,65%)] px-5.5 py-2.5 text-[13px] font-bold text-[hsl(238,29%,16%)] transition-opacity hover:opacity-90"
+              className="inline-block rounded-full bg-[hsl(14,88%,65%)] px-5.5 py-2.5 text-[15px] font-bold text-[hsl(238,29%,16%)] transition-opacity hover:opacity-90"
             >
               Contact Support
             </a>

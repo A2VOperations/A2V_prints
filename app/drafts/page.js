@@ -1,209 +1,217 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   getDrafts,
   removeFromDrafts,
   moveToCartFromDraft,
   clearDrafts,
 } from "../lib/cartWishlist";
+import { renderDesignPreview } from "../lib/designPreview";
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F06800]";
+const btn = `cursor-pointer rounded-md px-4 py-2.5 text-center text-sm font-bold transition-colors ${focusRing}`;
+const primary = `${btn} bg-[#F06800] text-white hover:bg-[#ff7d1a]`;
+const secondary = `${btn} border border-slate-300 bg-white text-[#10131C] hover:border-[#10131C]`;
+const danger = `${btn} bg-red-700 text-white hover:bg-red-800`;
+
+const titleOf = (d) => d.title || "Untitled design";
+const timeOf = (d) => new Date(d.updatedAt || 0).getTime() || 0;
 
 export default function DraftsPage() {
-  const router = useRouter();
   const [user, setUser] = useState(null);
-  const [loadingAuth, setLoadingAuth] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState([]);
-  const [toastMessage, setToastMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("recent");
+  const [confirmId, setConfirmId] = useState(null); // draft id or "all"
+  const [toast, setToast] = useState(null);
+  const timer = useRef(null);
+  const uid = user?.id || null;
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(""), 2800);
+  const showToast = (text, toCart = false) => {
+    clearTimeout(timer.current);
+    setToast({ text, toCart });
+    timer.current = setTimeout(() => setToast(null), 4000);
   };
 
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   useEffect(() => {
-    async function checkAuth() {
+    async function load() {
+      let found = null;
       try {
         const res = await fetch("/api/auth/me");
-        const data = await res.json();
-        const fetchedUser = data?.user || null;
-        setUser(fetchedUser);
-        setDrafts(getDrafts(fetchedUser?.id || null));
-      } catch (err) {
-        setUser(null);
-        setDrafts(getDrafts(null));
-      } finally {
-        setLoadingAuth(false);
+        if (res.ok) found = (await res.json())?.user || null;
+      } catch {
+        // Not signed in or offline: show guest drafts
       }
+      setUser(found);
+      setDrafts(getDrafts(found?.id || null));
+      setLoading(false);
     }
-    checkAuth();
+    load();
   }, []);
 
   useEffect(() => {
-    const updateList = () => setDrafts(getDrafts(user?.id || null));
-    window.addEventListener("cart-draft-change", updateList);
-    window.addEventListener("cart-wishlist-change", updateList);
-    return () => {
-      window.removeEventListener("cart-draft-change", updateList);
-      window.removeEventListener("cart-wishlist-change", updateList);
-    };
-  }, [user]);
+    if (loading) return;
+    const refresh = () => setDrafts(getDrafts(uid));
+    const events = ["cart-draft-change", "cart-wishlist-change"];
+    events.forEach((e) => window.addEventListener(e, refresh));
+    return () =>
+      events.forEach((e) => window.removeEventListener(e, refresh));
+  }, [uid, loading]);
 
-  const handleRemove = (id) => {
-    const uid = user?.id || null;
-    const updated = removeFromDrafts(uid, id);
-    setDrafts(updated);
-    showToast("Draft removed successfully");
+  const remove = (id) => {
+    setDrafts(removeFromDrafts(uid, id));
+    setConfirmId(null);
+    showToast("Draft deleted");
   };
 
-  const handleAddToCart = (draft) => {
-    const uid = user?.id || null;
+  const moveToCart = (draft) => {
     moveToCartFromDraft(uid, draft);
     setDrafts(getDrafts(uid));
-    showToast("Draft added to cart!");
+    showToast(`${titleOf(draft)} added to your cart`, true);
   };
 
-  const handleClearAll = () => {
-    const uid = user?.id || null;
+  const deleteAll = () => {
     clearDrafts(uid);
     setDrafts([]);
-    showToast("All drafts cleared");
+    setConfirmId(null);
+    showToast("All drafts deleted");
   };
 
-  if (loadingAuth) {
-    return (
-      <div className="min-h-[70vh] bg-gradient-to-b from-sky-50/50 via-white to-slate-50 flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-[#38bdf8] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-slate-500 animate-pulse">
-            Loading your Saved Drafts...
-          </p>
-        </div>
-      </div>
+  const visible = drafts
+    .filter((d) => titleOf(d).toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) =>
+      sort === "name"
+        ? titleOf(a).localeCompare(titleOf(b))
+        : timeOf(b) - timeOf(a),
     );
-  }
 
   return (
-    <div className="min-h-screen bg-slate-50/70 py-10 px-4 sm:px-6 lg:px-8 select-none">
-      {/* Floating Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 bg-slate-900/90 backdrop-blur-md text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-xl animate-in fade-in slide-in-from-top-4 duration-200 flex items-center gap-2 border border-slate-700">
-          <span>💾</span>
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      <div className="max-w-400 mx-auto space-y-8">
-        {/* Header Title Section */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <main className="min-h-screen bg-slate-100 px-4 py-10 text-[#10131C] sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-400">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-sky-100 text-[#38bdf8] flex items-center justify-center font-black text-lg">
-                💾
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                My Saved Drafts
-              </h1>
-            </div>
-            <p className="text-slate-500 text-xs sm:text-sm mt-1">
-              Your customized editor designs, modified templates, and print
-              drafts saved for quick editing and ordering.
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Saved drafts
+            </h1>
+            <p className="mt-2 text-slate-600" aria-live="polite">
+              {loading
+                ? "Loading your designs"
+                : `${drafts.length} ${drafts.length === 1 ? "design" : "designs"}`}
             </p>
           </div>
+          <Link href="/Editer" className={primary}>
+            New design
+          </Link>
+        </header>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <Link
-              href="/Editer"
-              className="flex-1 sm:flex-initial text-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F06800] via-[#f54278] to-[#9842dc] text-white font-bold text-xs sm:text-sm shadow-sm hover:opacity-95 transition-all cursor-pointer"
+        {drafts.length > 0 && (
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by name"
+              aria-label="Search drafts by name"
+              className={`w-full rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm sm:max-w-xs ${focusRing}`}
+            />
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort drafts"
+              className={`rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm ${focusRing}`}
             >
-              + Create New Design
-            </Link>
+              <option value="recent">Last edited</option>
+              <option value="name">Name (A to Z)</option>
+            </select>
 
-            {drafts.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearAll}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
-              >
-                Clear All
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Empty State */}
-        {drafts.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-xs space-y-6 max-w-2xl mx-auto">
-            <div className="w-20 h-20 bg-sky-50 text-[#38bdf8] rounded-3xl flex items-center justify-center mx-auto text-3xl shadow-inner">
-              🎨
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                You have no saved drafts yet
-              </h2>
-              <p className="text-slate-500 text-xs sm:text-sm leading-relaxed max-w-md mx-auto">
-                Customize any business card, mug, t-shirt, or banner template in
-                our Editor and click{" "}
-                <strong className="text-slate-700">
-                  &quot;Save Draft&quot;
-                </strong>{" "}
-                to preserve your design progress here.
-              </p>
-            </div>
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link
-                href="/Editer"
-                className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-black text-sm shadow-md transition-all cursor-pointer"
-              >
-                Open Studio Editor
-              </Link>
-              <Link
-                href="/printing-categories"
-                className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition-all cursor-pointer"
-              >
-                Browse Templates & Products
-              </Link>
+            <div className="flex items-center gap-2 sm:ml-auto">
+              {confirmId === "all" ? (
+                <>
+                  <span className="text-sm font-semibold">
+                    Delete all {drafts.length}?
+                  </span>
+                  <button type="button" onClick={deleteAll} className={danger}>
+                    Delete all
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmId(null)}
+                    className={secondary}
+                  >
+                    Keep
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmId("all")}
+                  className={`text-sm text-slate-600 underline underline-offset-4 hover:text-red-700 ${focusRing}`}
+                >
+                  Delete all
+                </button>
+              )}
             </div>
           </div>
-        ) : (
-          /* Grid of Saved Drafts */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {drafts.map((draft) => {
-              const frontCount = draft.frontElements?.length || 0;
-              const backCount = draft.backElements?.length || 0;
-              const isDoubleSided = draft.isBackCustomized || backCount > 0;
+        )}
+
+        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {loading &&
+            [0, 1, 2, 3].map((i) => (
+              <li
+                key={i}
+                aria-hidden="true"
+                className="h-80 animate-pulse rounded-lg bg-slate-200 motion-reduce:animate-none"
+              />
+            ))}
+
+          {!loading &&
+            visible.map((draft) => {
+              const image = draft.previewImage || draft.image;
+              const twoSided =
+                draft.isBackCustomized || draft.backElements?.length > 0;
+              const hasCanvasDesign =
+                Array.isArray(draft.frontElements) ||
+                Boolean(draft.frontBackground);
+              const orientation = draft.productOptions?.orientation || "";
+              const corners =
+                draft.corners || draft.productOptions?.corners || "";
+              const size = draft.size || draft.productOptions?.size || "";
+              const isVertical = orientation.toLowerCase().includes("vertical");
+              const meta = [
+                twoSided ? "Front and back" : "Front only",
+                draft.size,
+              ].filter(Boolean);
 
               return (
-                <div
+                <li
                   key={draft.id}
-                  className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col group"
+                  className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white"
                 >
-                  {/* Draft Canvas Preview Box */}
-                  <div className="relative bg-slate-100 p-6 flex items-center justify-center min-h-55 border-b border-slate-100 overflow-hidden">
-                    <div className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur-xs px-3 py-1 rounded-full text-[10px] font-black uppercase text-slate-700 border border-slate-200 shadow-2xs">
-                      {isDoubleSided
-                        ? "Double Sided Design"
-                        : "Single Sided Design"}
-                    </div>
-
-                    <div className="absolute top-3 right-3 z-10">
-                      <button
-                        type="button"
-                        onClick={() => handleRemove(draft.id)}
-                        className="w-8 h-8 rounded-full bg-white/90 hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors flex items-center justify-center shadow-xs cursor-pointer"
-                        title="Delete draft"
-                      >
-                        ✕
-                      </button>
-                    </div>
-
-                    {/* Preview Thumbnail */}
-                    {draft.previewImage || draft.image ? (
+                  <Link
+                    href={`/Editer?draftId=${draft.id}`}
+                    aria-label={`Edit ${titleOf(draft)}`}
+                    className={`flex h-52 items-center justify-center bg-slate-200 p-4 ${focusRing}`}
+                  >
+                    {hasCanvasDesign ? (
+                      renderDesignPreview(
+                        draft.frontElements || [],
+                        draft.frontBackground || "#ffffff",
+                        corners,
+                        orientation,
+                        size,
+                        isVertical ? 165 : 230,
+                      )
+                    ) : image ? (
                       <img
-                        src={draft.previewImage || draft.image}
-                        alt={draft.title}
-                        className="max-h-[160px] object-contain rounded-xl shadow-md group-hover:scale-105 transition-transform duration-300"
+                        src={image}
+                        alt=""
+                        className="max-h-full max-w-full object-contain shadow-lg"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
                           e.currentTarget.src =
@@ -211,63 +219,112 @@ export default function DraftsPage() {
                         }}
                       />
                     ) : (
-                      <div className="w-48 h-28 rounded-xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
-                        <span className="text-[10px] text-slate-400 font-bold">
-                          Custom Canvas
-                        </span>
-                        <span className="text-xs font-bold text-slate-700 truncate">
-                          {draft.title}
-                        </span>
+                      <span className="text-sm text-slate-500">
+                        No preview yet
+                      </span>
+                    )}
+                  </Link>
+
+                  <div className="flex flex-1 flex-col p-4">
+                    <h2 className="truncate font-bold">{titleOf(draft)}</h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {meta.join(", ")}
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      {timeOf(draft)
+                        ? `Edited ${new Date(draft.updatedAt).toLocaleDateString(
+                            "en-IN",
+                            { day: "numeric", month: "short", year: "numeric" },
+                          )}`
+                        : "Edit date not saved"}
+                    </p>
+
+                    {confirmId === draft.id ? (
+                      <div className="mt-4 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => remove(draft.id)}
+                          className={danger}
+                        >
+                          Delete draft
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmId(null)}
+                          className={secondary}
+                        >
+                          Keep
+                        </button>
                       </div>
+                    ) : (
+                      <>
+                        <div className="mt-4 grid grid-cols-2 gap-2">
+                          <Link
+                            href={`/Editer?draftId=${draft.id}`}
+                            className={primary}
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => moveToCart(draft)}
+                            className={secondary}
+                          >
+                            Add to cart
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmId(draft.id)}
+                          className={`mt-3 self-start text-sm text-slate-500 hover:text-red-700 ${focusRing}`}
+                        >
+                          Delete
+                        </button>
+                      </>
                     )}
                   </div>
-
-                  {/* Draft Info & Details */}
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                    <div>
-                      <h3 className="font-extrabold text-slate-900 text-base line-clamp-1">
-                        {draft.title || "Custom Studio Draft"}
-                      </h3>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                        <span>
-                          Card Size:{" "}
-                          <strong className="text-slate-700">
-                            {draft.size || "91.8mm x 53.8mm"}
-                          </strong>
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-1">
-                        Saved:{" "}
-                        {draft.updatedAt
-                          ? new Date(draft.updatedAt).toLocaleDateString()
-                          : "Recently"}
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="space-y-2 pt-2 border-t border-slate-100">
-                      <Link
-                        href={`/Editer?draftId=${draft.id}`}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-extrabold text-xs sm:text-sm text-center block shadow-xs transition-all cursor-pointer"
-                      >
-                        ✏️ Edit in Studio
-                      </Link>
-
-                      <button
-                        type="button"
-                        onClick={() => handleAddToCart(draft)}
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm text-center block transition-all cursor-pointer"
-                      >
-                        🛒 Add to Cart & Checkout
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                </li>
               );
             })}
+        </ul>
+
+        {!loading && drafts.length === 0 && (
+          <div className="rounded-lg border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+            <h2 className="text-xl font-bold">No drafts yet</h2>
+            <p className="mx-auto mt-2 max-w-md text-slate-600">
+              Choose “Save Draft” in the editor and your design will appear here.
+            </p>
+            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/Editer" className={primary}>
+                Open the editor
+              </Link>
+              <Link href="/template" className={secondary}>
+                Browse templates
+              </Link>
+            </div>
           </div>
         )}
+
+        {drafts.length > 0 && visible.length === 0 && (
+          <p className="py-12 text-center text-slate-600">
+            No draft matches “{query}”. Try another name.
+          </p>
+        )}
       </div>
-    </div>
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-4 right-4 z-50 flex items-center justify-between gap-4 rounded-md bg-[#10131C] px-5 py-3 text-sm text-white shadow-xl sm:left-auto"
+        >
+          <span>{toast.text}</span>
+          {toast.toCart && (
+            <Link href="/cart" className="font-bold text-[#F06800] underline">
+              View cart
+            </Link>
+          )}
+        </div>
+      )}
+    </main>
   );
 }
