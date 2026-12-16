@@ -692,68 +692,6 @@ function AllCategoriesContent() {
         )}
       </div>
 
-      {/* Hero */}
-      <header className="bg-[#031A30] text-white">
-        <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 lg:pb-16">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-2 text-sm text-slate-400"
-          >
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-slate-200">Printing catalog</span>
-          </nav>
-
-          <div className="mt-8 grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7">
-              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
-                Everything you need printed,{" "}
-                <span className="text-[#FF6B3D]">ready to design.</span>
-              </h1>
-              <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
-                Choose from {allCatalogServices.length || "60+"} print products
-                across {allCatalogCategories.length || 8} categories, from
-                business cards and apparel to signage and packaging.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href="#catalog-grid"
-                  className={`px-6 py-3 rounded-xl bg-[#FF4A17] hover:bg-[#E63F10] text-white font-bold text-sm transition-colors ${focusRing} focus-visible:ring-offset-[#031A30]`}
-                >
-                  Browse the catalog
-                </a>
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast(
-                      "Upload design started. Add your artwork to continue.",
-                    )
-                  }
-                  className={`px-6 py-3 rounded-xl border border-white/25 hover:bg-white/10 text-white font-bold text-sm transition-colors cursor-pointer ${focusRing} focus-visible:ring-offset-[#031A30]`}
-                >
-                  Upload your design
-                </button>
-              </div>
-            </div>
-
-            <div className="hidden lg:block lg:col-span-5">
-              <div className="aspect-[16/10] rounded-2xl overflow-hidden ring-1 ring-white/15 bg-slate-800">
-                <img
-                  src="https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=800&q=80"
-                  alt="Printed design samples"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
       {/* Sticky toolbar: search, sort, category chips */}
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 py-3">
